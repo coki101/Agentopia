@@ -47,5 +47,9 @@ test('plans run once and cannot bypass exhaustion',()=>{
  assert.equal(a.energy,100);assert.equal(a.nextAction,undefined)
  a.energy=5;a.nextAction='work';advance(w,2)
  assert.equal(a.energy,100);assert.equal(a.xp,0)
- advance(w,3);assert.equal(a.xp,1)
+ a.nextAction="work";advance(w,3);assert.equal(a.xp,1)
+})
+test('adaptive policy persists one reward per cycle',()=>{
+ const w=genesis(0);advance(w,120)
+ for(const a of w.agents)assert.equal(Object.values(a.policy).flat().reduce((s,r)=>s+r.n,0),120)
 })

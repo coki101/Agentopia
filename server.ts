@@ -51,7 +51,37 @@ async function account(req){
 }
 const secret=process.env.OPENAI_API_KEY||process.env.NEON_AI_GATEWAY_TOKEN
 const aiURL=process.env.OPENAI_API_KEY?'https://api.openai.com/v1':process.env.NEON_AI_GATEWAY_BASE_URL+'/openai/v1'
-const enabled=!!(secret&&process.env.AI_MODEL&&aiURL.startsWith('https://'))
+let enabled=!!(secret&&process.env.AI_MODEL&&aiURL.startsWith('https://'))
+const gateway=process.env.NEON_AI_GATEWAY_BASE_URL
+let modelState=enabled?'checking':'unconfigured'
+async function checkModels(){
+ if(!gateway||!secret||process.env.OPENAI_API_KEY)return
+ try{
+ const resp=await fetch(gateway+'/v1/models',{headers:{authorization:'Bearer '+secret},signal:AbortSignal.timeout(8000)})
+ const models=(await resp.json()).data
+ const selected=models?.find(m=>m.id===process.env.AI_MODEL)
+ enabled=!!selected&&selected.enabled!==false
+ modelState=enabled?'ready':selected?.unavailable_reason||'model unavailable'
+ }catch{enabled=false;modelState='offline'}
+ console.log('Gateway availability:',modelState)
+}
+async function schedule(){
+ await checkModels()
+ if(!enabled)return
+ const slot=Math.floor(minute()/120)
+ const result=await db`insert into planner_slots values(${slot}) on conflict do nothing returning slot`
+ if(!result.length)return
+ const id=slot%12
+ const [{state}]=await db`select state from genesis where id=1`
+ const a=state.agents[id]
+ const response=await fetch(aiURL+'/responses',{method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.AI_MODEL,instructions:prompt(a,jobs[a.job]),input:'Energy '+a.energy+'. Pick a useful next action. Output only work, rest or social.',reasoning:{effort:'minimal'},max_output_tokens:128,store:false}),signal:AbortSignal.timeout(20000)})
+ const decision=(await response.json()).output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text?.trim().toLowerCase()
+ if(!['work','rest','social'].includes(decision)){console.log('Planner unavailable',response.status);return}
+ await change(w=>{if(w.agents[id].nextAction)return {dirty:false};w.agents[id].nextAction=decision;return {dirty:true}})
+ console.log('Cloud plan accepted',id,decision)
+}
+const planTick=()=>schedule().catch(()=>console.warn('Planner unavailable'))
+planTick();setInterval(planTick,900000).unref()
 app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)=>{
  if(req.headers.origin!==origin||req.headers['x-world']!=='genesis')return res.code(403).send({})
  const {op,address,signature,id,message}=req.body as any
@@ -77,6 +107,16 @@ app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)
  }
  const wallet=await account(req)
  if(!wallet)return deny(401)
+ if(op==='network'){
+ try{
+ if(await rpc('getGenesisHash')!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp')return deny(503)
+ const {method,params}=req.body as any
+ if(!['getLatestBlockhash','getFeeForMessage','getBalance','getAccountInfo','getSignatureStatuses','simulateTransaction'].includes(method)||!Array.isArray(params)||JSON.stringify(params).length>1200)return deny()
+ const data=await rpc(method,params)
+ if(!data)return deny(503)
+ return {data}
+ }catch{return deny(503)}
+ }
  if(op==='portfolio'){
  try{
  if(await rpc('getGenesisHash')!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp')return deny(503)
@@ -143,7 +183,7 @@ app.post('/state',async(req,res)=>{
  else throw Error()
  w.users[user]=me
  }
- return {wallet,enabled,dirty:!!op,me,tick:w.tick,agents:w.agents,events:w.events,chat:w.chat.filter(m=>!me.blocked.includes(m.from)),tasks:w.tasks.map(({owner,...t})=>({...t,mine:owner===user}))}
+ return {wallet,modelState,enabled,dirty:!!op,me,tick:w.tick,agents:w.agents,events:w.events,chat:w.chat.filter(m=>!me.blocked.includes(m.from)),tasks:w.tasks.map(({owner,...t})=>({...t,mine:owner===user}))}
  })}catch(e){if(e.code)throw e;return res.code(400).send({error:'Action unavailable. Check name, balance or task status.'})}
 })
 await app.listen({port:Number(process.env.PORT||3000),host:'0.0.0.0'})
