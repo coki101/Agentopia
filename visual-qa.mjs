@@ -1,0 +1,56 @@
+import {preview} from 'vite'
+import chromium from '@sparticuz/chromium'
+import puppeteer from 'puppeteer-core'
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {genesis,advance} from './engine.mjs'
+const out='visual-report'
+mkdirSync(out,{recursive:true})
+const report=[],errors=[]
+let browser
+try{
+const service=await preview({preview:{host:'127.0.0.1',port:4317}})
+browser=await puppeteer.launch({args:[...chromium.args,'--enable-unsafe-swiftshader'],executablePath:await chromium.executablePath(),headless:true,protocolTimeout:90000})
+const p=await browser.newPage()
+const now=Math.floor(Date.now()/60000)
+const w=genesis(now-7);advance(w,now)
+p.on('pageerror',e=>{errors.push(e.message);console.log('Page error',e.message)})
+p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))})
+await p.setRequestInterception(true)
+p.on('request',req=>{
+if(req.url().endsWith('/state'))return req.respond({contentType:'application/json',body:JSON.stringify({...w,me:{tag:'QA',credits:30,blocked:[]}})})
+if(req.url().endsWith('/app'))return req.continue({url:'http://127.0.0.1:4317/index.html'})
+return req.continue()
+})
+for(const path of ['/','/app']){
+ const start=Date.now()
+ await p.setViewport({width:1920,height:1080})
+ await p.goto('http://127.0.0.1:4317'+path)
+ await p.waitForSelector(path==='/'?'footer':'.world',{timeout:12000})
+ await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getTiming().iterations===1).forEach(a=>a.finish()))
+ const ms=Date.now()-start
+ for(const [width,height] of [[1920,1080],[1366,768],[2560,1440],[3840,2160],[2520,1080],[820,1180],[390,844]]){
+ await p.setViewport({width,height})
+ await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+ const file=(path==='/'?'home':'world')+width+'.jpg'
+ if([1920,3840,390,1366].includes(width))await p.screenshot({path:out+'/'+file,type:'jpeg',quality:92,fullPage:true})
+ const data=await p.evaluate(()=>({width:innerWidth,height:innerHeight,x:document.documentElement.scrollWidth-innerWidth,y:document.documentElement.scrollHeight-innerHeight,webgl:!!document.querySelector('canvas'),fps:document.querySelector('.city')?.dataset.fps}))
+ report.push({path,ms,...data});console.log('QA',JSON.stringify(data))
+ }
+}
+await p.setViewport({width:1366,height:768})
+for(const i of [1,2,3,4,5,6,7,8,9,10,11,0]){
+ await p.click('aside a[href="#'+i+'"]')
+ await p.waitForSelector(i?'.view h2':'.deck',{timeout:5000})
+}
+await p.click('.districts button:nth-child(3)')
+await p.waitForSelector('.districts button:nth-child(3).active')
+await p.click('.actions a[href="#6"]')
+await p.waitForSelector('.view select')
+console.log('Navigation completed')
+}catch(e){console.log('QA failure',e.message);errors.push(e.message)}
+finally{
+ const html='<meta name="viewport" content="width=device-width"><style>body{background:#0b1522;color:white;font:16px system-ui;margin:2%}a{color:cyan}img{width:100%}pre{white-space:pre-wrap}</style><h1>Agentopia · Visual QA</h1><p>Chromium / isolated engine run / software graphics. Test data only. '+process.env.RENDER_GIT_COMMIT+'</p>'+['home','world'].map(k=>'<p>'+[1366,1920,3840,390].map(w=>'<a href="'+k+w+'.jpg">'+k+' '+w+'</a>').join(' · ')+'</p><img src="'+k+'1920.jpg">').join('')+'<pre>'+JSON.stringify({report,errors},null,2).replaceAll('<','&lt;')+'</pre>'
+ writeFileSync(out+'/index.html',html)
+ await browser?.close()
+ process.exit(0)
+}
