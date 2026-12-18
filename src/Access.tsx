@@ -59,7 +59,7 @@ async function local(a,job,message,progress){
  worker.postMessage({system:context(a,job),message})
  })
 }
-function context(a,job){return 'You are '+a.name+', a fictional '+job+' in Agentopia. Reply briefly in the visitor language. Personality: '+a.trait+'. Goal: '+a.goal+'. Memories: '+a.memory.slice(0,3).join(' / ')}
+function context(a,job){return 'You are '+a.name+', a fictional '+job+' in Agentopia. Use only the supplied memories for factual claims. Never invent dates or events. The first entry is most recent. If unknown, say so. Reply briefly in the visitor language. Personality: '+a.trait+'. Goal: '+a.goal+'. Memories: '+a.memory.slice(0,3).join(' / ')}
 export function Talk({a,job,id,w}){
  const [busy,lock]=useState(false),[reply,set]=useState(''),[cloud,choose]=useState(false)
  return <details><summary>Generative AI · Talk to {a.name}</summary><p>Private session · Local generation may download hundreds of MB on first use. AI responses can be inaccurate.</p>
@@ -75,5 +75,5 @@ export function Talk({a,job,id,w}){
  const answer=remote?(await api({op:'ask',id,message})).answer:await local(a,job,message,set)
  set((remote?'Cloud AI':'Local AI')+' / '+a.name+' · '+answer)
  }catch(e){set('Generation unavailable · '+e.message)}finally{lock(false)}
- }}><input name="question" maxLength="300" required placeholder="Ask about a recent memory"/><button disabled={busy}>{cloud&&w.wallet&&w.enabled?'Ask cloud AI':'Load & ask local AI'}</button></form><p aria-live="polite">{reply}</p></details>
+ }}><input name="question" maxLength="300" required placeholder="Ask about a recent memory"/><button disabled={busy}>{cloud&&w.wallet&&w.enabled?'Ask cloud AI':'Load & ask local AI'}</button></form><p aria-live="polite">{reply}</p><div><b>WORLD LOG · LATEST VERIFIED SIMULATION EVENTS</b>{a.memory.slice(0,3).map((line,i)=><p key={i}>{line}</p>)}</div></details>
 }
