@@ -99,6 +99,15 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  mesh(carriage,cube,gold,0,-.17,0,2.6,.045,.89,true)
  }
  }
+ for(let j=0;j<48;j++){
+ const p=j*Math.PI/24,x=14.85*Math.sin(p),z=14.85*Math.cos(p)
+ box(blocks,0x354c68,x,.6,z,.16,1.2,.16)
+ box(lights,j%4?cyan:gold,x,1.24,z,.19,.16,.19)
+ }
+ for(let radius of [7.6,13.8]){
+ const curb=mesh(scene,new T.TorusGeometry(radius,.07,6,128),gold,0,.03,0,1,1,1,true)
+ curb.rotation.x=Math.PI/2
+ }
  for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
  if(Math.hypot(i,j)<4)continue
  let x=i*7,z=j*7,h=2+rand()**2*35
@@ -161,6 +170,14 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  }
  mesh(g,sphere,0x112237,0,1.63,.105,.3,.175,.19)
  mesh(g,cube,a.color,0,1.64,.292,.3,.038,.02,true)
+ if(!avatar){
+ const title=paint(512,96,c=>{
+ c.fillStyle='#061327db';c.fillRect(0,0,512,96)
+ c.fillStyle=a.color;c.fillRect(0,0,7,96);c.font='bold 42px sans-serif';c.textAlign='center';c.fillText(a.name,256,64,468)
+ })
+ const plate=new T.Sprite(new T.SpriteMaterial({map:title,transparent:true,depthWrite:false}))
+ plate.scale.set(1.7,.32,1);plate.position.y=2.19;g.add(plate)
+ }
  people.push(g)
  }
  const resize=()=>{let w=el.clientWidth,h=el.clientHeight||1;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.setSize(w,h,false)}
@@ -170,17 +187,24 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  ray.setFromCamera(new T.Vector2(e.offsetX/el.clientWidth*2-1,1-e.offsetY/el.clientHeight*2),camera)
  const hit=ray.intersectObjects(targets)[0];if(hit)live.current.onPick?.(hit.object.userData.id)
  }
- let t=0,last=0
+ let t=0,last=0,follow=false
  controls.current=mode=>{
+ follow=mode===2
  flyStart=camera.position.clone();aimStart=orbit.target.clone();flight=performance.now()
  flyEnd=new T.Vector3(...(mode===0?[34,40,52]:mode===1?[.1,76,.1]:mode===2?[10,2.25,8]:[11,23,14]))
  aimEnd=new T.Vector3(...(mode===2?[6,1,10]:mode===3?[0,23,0]:[0,4,0]))
  }
- orbit.addEventListener('start',()=>{flight=null})
+ orbit.addEventListener('start',()=>{flight=null;follow=false})
  renderer.setAnimationLoop(ms=>{
  if(document.hidden||ms-last<30)return
  if(!live.current.paused)t+=Math.min(.1,(ms-last)/1000)
  last=ms
+ if(follow&&people[0]){
+ const p=people[0].position,radial=p.clone().normalize(),side=new T.Vector3(-radial.z,0,radial.x)
+ flyEnd.copy(p).addScaledVector(radial,3.8).addScaledVector(side,1.8);flyEnd.y=1.6
+ aimEnd.copy(p);aimEnd.y=1.06
+ if(flight==null){camera.position.lerp(flyEnd,.12);orbit.target.lerp(aimEnd,.12)}
+ }
  if(flight!=null){
  const phase=Math.min(1,(ms-flight)/1250),ease=phase*phase*(3-2*phase)
  camera.position.lerpVectors(flyStart,flyEnd,ease);orbit.target.lerpVectors(aimStart,aimEnd,ease)
@@ -196,6 +220,7 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  let g=people[i],p=a.zone*Math.PI/3+.4*Math.sin(t*.24+i)+.24,r=9+i%5
  if(!avatar)g.position.set(Math.sin(p)*r,0,Math.cos(p)*r)
  g.rotation.y=avatar?t*.45:p+Math.sign(Math.cos(t*.24+i))*1.57
+ if(!avatar)g.children.at(-1).visible=camera.position.distanceTo(g.position)<20
  g.children[5].rotation.x=-(g.children[7].rotation.x=.38*Math.sin(t*5+i))
  })
  orbit.update();renderer.render(scene,camera)

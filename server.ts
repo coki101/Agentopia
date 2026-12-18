@@ -61,7 +61,7 @@ async function checkModels(){
  const resp=await fetch(gateway+'/v1/models',{headers:{authorization:'Bearer '+secret},signal:AbortSignal.timeout(8000)})
  const catalog=await resp.json()
  const models=Array.isArray(catalog.data)?catalog.data:[]
- const supported=[process.env.AI_MODEL,'gpt-5-nano','gpt-4.1-mini','gpt-4.1-nano']
+ const supported=[process.env.AI_MODEL,'gpt-5-nano','gpt-4.1-mini','gpt-4.1-nano','gpt-oss-20b']
  const selected=supported.map(id=>models.find(m=>m.id===id&&m.enabled===true)).find(Boolean)
  enabled=!!selected
  if(enabled)model=selected.id
@@ -69,6 +69,15 @@ async function checkModels(){
  modelState=enabled?'ready':!resp.ok?'HTTP '+resp.status:models.find(m=>m.unavailable_reason)?.unavailable_reason||'model unavailable'
  }catch{enabled=false;modelState='offline'}
  console.log('Gateway availability:',modelState)
+}
+async function generate(instructions,input,max){
+ const unified=!process.env.OPENAI_API_KEY
+ const url=unified?gateway+'/v1/chat/completions':aiURL+'/responses'
+ const payload=unified?{model,messages:[{role:'system',content:instructions},{role:'user',content:input}],max_tokens:max}:{model,instructions,input,max_output_tokens:max,store:false}
+ const resp=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)})
+ if(!resp.ok){console.warn('Gateway inference status',resp.status);return ''}
+ const result=await resp.json()
+ return (unified?result.choices?.[0]?.message?.content:result.output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text)||''
 }
 async function schedule(){
  await checkModels()
@@ -79,9 +88,8 @@ async function schedule(){
  const id=slot%12
  const [{state}]=await db`select state from genesis where id=1`
  const a=state.agents[id]
- const response=await fetch(aiURL+'/responses',{method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({model,instructions:prompt(a,jobs[a.job]),input:'Energy '+a.energy+'. Pick a useful next action. Output only work, rest or social.',...(model.startsWith('gpt-5')?{reasoning:{effort:'minimal'}}:{}),max_output_tokens:128,store:false}),signal:AbortSignal.timeout(20000)})
- const decision=(await response.json()).output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text?.trim().toLowerCase()
- if(!['work','rest','social'].includes(decision)){console.log('Planner unavailable',response.status);return}
+ const decision=(await generate(prompt(a,jobs[a.job]),'Energy '+a.energy+'. Pick a useful next action. Output only work, rest or social.',256)).trim().toLowerCase()
+ if(!['work','rest','social'].includes(decision)){console.log('Planner unavailable');return}
  await change(w=>{if(w.agents[id].nextAction)return {dirty:false};w.agents[id].nextAction=decision;return {dirty:true}})
  console.log('Cloud plan accepted',id,decision)
 }
@@ -138,8 +146,7 @@ app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)
  const [budget]=await db`insert into ai_usage values(current_date,1) on conflict(day) do update set calls=ai_usage.calls+1 where ai_usage.calls<50 returning calls`
  if(!budget)return deny(429)
  try{
- const reply=await fetch(aiURL+'/responses',{method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({model,instructions:prompt(a,jobs[a.job]),input:plan?'Choose the next action based on your memories and energy '+a.energy+'. Output one word only: work, rest or social.':message,max_output_tokens:240,store:false}),signal:AbortSignal.timeout(25000)})
- const answer=(await reply.json()).output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text
+ const answer=await generate(prompt(a,jobs[a.job]),plan?'Choose the next action based on your memories and energy '+a.energy+'. Output one word only: work, rest or social.':message,384)
  if(answer&&plan){
  const decision=answer.trim().toLowerCase()
  if(!['work','rest','social'].includes(decision))return deny(422)

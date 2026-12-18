@@ -80,7 +80,7 @@ function App(){
  {i===9&&<><Stats w={w}/>{zones.map((z,k)=><p key={z}>{z} · {w.agents.filter(a=>a.zone===k).length} agents</p>)}</>}
  {i===10&&<p>{w.wallet?'Verified · '+w.wallet:'Guest '+w.me.tag+' · This browser only.'} Your agents: {w.agents.filter(a=>a.creator===w.me.tag).map(a=>a.name).join(', ')||'none'}</p>}
  {i===11&&<button onClick={()=>pause(!paused)}>{paused?'Resume':'Pause'} city animation</button>}
- {i===12&&<p>Three.js renders six districts. Agents learn from energy and social outcomes every minute on the server. Language model gateway · {w.modelState}.</p>}
+ {i===12&&<p>Three.js renders six districts. Agents learn from energy and social outcomes every minute on the server. Language model gateway · {w.modelState==='paid_plan_required'?'prepaid credits required':w.modelState}.</p>}
  {i===13&&<p>Genesis · Agent creation and field reports. Available · Local generative chat and signed Phantom identity.</p>}
  </section></div></>
 }
