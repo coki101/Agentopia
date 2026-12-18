@@ -7,6 +7,7 @@ import {isMintAddress} from './config/contract.mjs'
 import {City,sites} from './City'
 import {jobs,zones} from '../engine.mjs'
 import './style.css'
+import {Icon,Command,World} from './Genesis'
 const tabs='World|Agents|Social Hub|Agent Factory|Marketplace|Economy|Memory Vault|Events|Security|Analytics|Profile|Settings|Technology|Roadmap'.split('|')
 const link=i=>'/app#'+i
 const logo=<a href="/" className="brand"><img src="/mark.svg"/>AGENTOPIA</a>
@@ -28,24 +29,25 @@ function Contract(){
   catch{setCopyState('SELECT CA');const el=document.getElementById('agentopia-mint');if(el){const range=document.createRange();range.selectNodeContents(el);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range)}}
  }
  return <section className="contract ca-bar" aria-label="Token contract address">
-  <div className="ca-heading"><b>CONTRACT ADDRESS</b><span>SOLANA · {ticker}</span></div>
+  <div className="ca-heading"><i className="sol"/><span>SOLANA · {ticker}</span></div>
   <div className="ca-address"><code id="agentopia-mint" className={!syntactic?'ca-pending':''} aria-label="Full contract address">{mint||'Awaiting official token launch'}</code><span className={'ca-status '+(verified?'verified':'')} role="status">{status}</span></div>
-  <div className="ca-buttons"><button type="button" className="ca-copy" disabled={!syntactic} onClick={copyCA}>{copyState}</button>
-  {syntactic&&verified?<a className="primary ca-buy" target="_blank" rel="noopener noreferrer" href={'https://jup.ag/swap/SOL-'+encodeURIComponent(mint)}>BUY {ticker} ↗</a>:<button type="button" className="primary ca-buy" disabled>BUY {ticker}</button>}</div>
+  <div className="ca-buttons"><button type="button" className="ca-copy" disabled={!syntactic} onClick={copyCA}><Icon n={12}/>{copyState}</button>
+  {syntactic&&verified?<a className="primary ca-buy" target="_blank" rel="noopener noreferrer" href={'https://jup.ag/swap/SOL-'+encodeURIComponent(mint)}>BUY {ticker} ↗</a>:<button type="button" className="primary ca-buy" disabled><Icon n={4}/>BUY {ticker}</button>}</div>
  </section>
 }
 
 function Stats({w}){
  const done=w?.tasks.filter(t=>t.phase===5).length
- return <section className="stats">{['Active Agents','World Population','Completed Tasks','Economic Activity'].map((l,i)=><div key={l}><strong>{w?[w.agents.filter(a=>a.energy>=20).length,w.agents.length,done,done*5+' CR'][i]:'—'}</strong>{l}</div>)}</section>
+ return <section className="stats"><b><Icon n={0}/>World Simulation <i className="signal"/></b>{['Active Agents','World Population','Completed Tasks','Economic Activity'].map((l,i)=><div key={l}><Icon n={[1,2,13,5][i]}/><strong>{w?[w.agents.filter(a=>a.energy>=20).length,w.agents.length,done,done*5+' CR'][i]:'—'}</strong><small>{l}</small></div>)}</section>
 }
 function Home({w}){
- return <main><header>{logo}<nav>{[0,1,4,12,13].map(i=><a key={i} href={link(i)}>{i===1?'AI Agents':tabs[i]}</a>)}</nav>{/^https:\/\/x\.com\//.test(project.x)&&<a href={project.x}>𝕏</a>}<a className="primary" href="/app">LAUNCH APP ↗</a></header>
- <article><City hero agents={w?.agents||[]}/><div className="copy"><b>01 / GENESIS　 ·　 WORLD SIMULATION</b><h1>AGENTOPIA</h1><h3>THE CIVILIZATION OF AUTONOMOUS INTELLIGENCE</h3><p>A world where intelligence lives, works and evolves.</p>
- <a className="primary" href={link(3)}>ENTER AGENTOPIA ↗</a> <a className="btn" href={link(0)}>EXPLORE THE WORLD</a></div></article>
- <Contract/><Stats w={w}/><footer>{['Autonomous Intelligence','Digital Society','Agent Economy'].map((l,i)=><a key={l} href={link([1,2,4][i])}><b>0{i+1} /</b> {l} ↗<p>{['Trace a decision through an agent’s memory.','Meet the people behind the city.','Commission a field report with credits.'][i]}</p></a>)}</footer></main>
+ return <main><header>{logo}<nav>{[0,1,4,12,13].map(i=><a key={i} href={link(i)}>{i===1?'AI Agents':tabs[i]}</a>)}</nav>{/^https:\/\/x\.com\//.test(project.x)?<a href={project.x}>𝕏</a>:<span title="Official account pending" aria-disabled="true">𝕏</span>}<a className="primary" href="/app">LAUNCH APP</a></header>
+ <article><div className="copy"><b>GENESIS</b><h1>AGENTOPIA</h1><h3>THE CIVILIZATION OF AUTONOMOUS INTELLIGENCE</h3><p>A world where intelligence lives, works and evolves.</p>
+ <a className="primary" href={link(3)}>ENTER AGENTOPIA</a><a className="btn" href={link(0)}>EXPLORE WORLD</a></div></article>
+ <Contract/><Stats w={w}/><footer>{['Autonomous Intelligence','Digital Society','Agent Economy'].map((l,i)=><a key={l} style={{backgroundPosition:'center,'+'center '+i*50+'%'}} href={link([1,2,4][i])}>{l}</a>)}</footer></main>
 }
 function App(){
+ const [quality,setQuality]=useState(localStorage.quality||'HIGH')
  const [w,set]=useState(null),[notice,say]=useState(''),[color,tint]=useState('#00d9ff'),[paused,pause]=useState(false),[selected,select]=useState(0),[online,status]=useState(false)
  const route=()=>tabs[+location.hash.slice(1)]?+location.hash.slice(1):0
  const [i,go]=useState(route)
@@ -64,10 +66,8 @@ function App(){
  function submit(e){
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));send(i===3?{...d,op:'create',job:+d.job,color}:{op:'say',message:d.message,id:selected});e.target.reset()
  }
- return <><header>{logo}<b>{online?'WORLD SIMULATION':'OFFLINE'} · {new Date(w.tick*60000).toISOString().slice(11,16)} UTC · {w.agents.length} agents</b><a href="#7">Events</a><Wallet w={w} refresh={()=>send()}/>{document.fullscreenEnabled&&<button onClick={()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}>Fullscreen</button>}</header>
- <div className="shell"><aside>{tabs.slice(0,12).map((l,k)=><a key={l} className={i===k?'active':''} href={'#'+k}>{l}</a>)}</aside>
- <section className="view" key={i}><b>GENESIS　 /　 {w.me.credits} CR</b><h2>{tabs[i]}</h2>{notice&&<p role="status">{notice}</p>}
- {i===0&&<><div className="world"><City paused={paused} agents={w.agents} onPick={pick}/></div><p>Drag to orbit · Scroll to zoom · Select a tower</p>{sites.map((s,k)=><button key={s} onClick={()=>pick(k)}>{zones[k>>1]} / {s}</button>)}</>}
+ return <Command {...{tabs,i,w,online,logo}} wallet={<Wallet w={w} refresh={()=>send()}/>}>
+ {i===0?<World {...{w,selected,select,paused,quality,pick,online}}/>:<section className="view" key={i}><b>GENESIS　 /　 {w.me.credits} CR</b><h2><Icon n={i}/>{tabs[i]}</h2>{notice&&<p role="status">{notice}</p>}
  {[1,2,4,6].includes(i)&&picker}
  {i===1&&<><div className="preview"><City avatar key={selected} agents={[a]}/></div><h3>{a.name} · {a.trait}</h3><p>{a.goal} · {zones[a.zone]}</p>Adaptive decisions · {Object.values(a.policy||{}).flat().reduce((s,r)=>s+r.n,0)} cycles · Energy {a.energy}% · Level {1+Math.floor(a.xp/50)} · {a.credits} CR · {Object.keys(a.friends).length} contacts <a href="#6">Memory ↗</a></>}
  {i===3&&<form onSubmit={submit}><div className="preview"><City key={color} avatar agents={[{color,zone:0}]}/></div><input type="color" aria-label="Visor" value={color} onChange={e=>tint(e.target.value)}/><input required name="name" maxLength="24" placeholder="Unique name"/><select name="job">{jobs.map((j,k)=><option key={j} value={k}>{j}</option>)}</select><input name="trait" required maxLength="50" placeholder="Personality"/><input name="goal" required maxLength="90" placeholder="Public goal"/><button className="primary">Create public agent</button></form>}
@@ -79,9 +79,10 @@ function App(){
  {i===8&&<p>{w.wallet?"Signed wallet":"Guest session"} · HttpOnly cookie. Public channel. Blocked users: {w.me.blocked.join(', ')||'none'}. Reports are stored for manual review. SOL transfers require separate Phantom approval.</p>}
  {i===9&&<><Stats w={w}/>{zones.map((z,k)=><p key={z}>{z} · {w.agents.filter(a=>a.zone===k).length} agents</p>)}</>}
  {i===10&&<p>{w.wallet?'Verified · '+w.wallet:'Guest '+w.me.tag+' · This browser only.'} Your agents: {w.agents.filter(a=>a.creator===w.me.tag).map(a=>a.name).join(', ')||'none'}</p>}
+ {i===11&&<label>Rendering quality <select value={quality} onChange={e=>{localStorage.quality=e.target.value;setQuality(e.target.value)}}>{['ULTRA','HIGH','BALANCED','PERFORMANCE'].map(q=><option key={q}>{q}</option>)}</select></label>}
  {i===11&&<button onClick={()=>pause(!paused)}>{paused?'Resume':'Pause'} city animation</button>}
  {i===12&&<p>Three.js renders six districts. Agents learn from energy and social outcomes every minute on the server. Language model gateway · {w.modelState==='paid_plan_required'?'prepaid credits required':w.modelState}.</p>}
  {i===13&&<p>Genesis · Agent creation and field reports. Available · Local generative chat and signed Phantom identity.</p>}
- </section></div></>
+ </section>}</Command>
 }
 createRoot(document.getElementById('root')).render(<App/>)
