@@ -36,20 +36,28 @@ export function Wallet({w,refresh}){
  {info.recent?.map(t=><p key={t.signature}><a href={'https://explorer.solana.com/tx/'+t.signature}>{t.signature.slice(0,18)}… · {t.failed?'Failed':'Success'} ↗</a></p>)}
  {!info.recent?.length&&<p>{info.recent?'No recent transactions':'History unavailable'}</p>}</section>}</div>
 }
-let model
+let worker,active=false
 async function local(a,job,message,progress){
  const LM=window.LanguageModel
  if(LM&&await LM.availability()!=='unavailable'){
  const session=await LM.create({monitor(m){m.addEventListener('downloadprogress',e=>progress(Math.round(e.loaded*100)+'%'))}})
  try{return await session.prompt(context(a,job)+'\nVisitor: '+message,{signal:AbortSignal.timeout(60000)})}finally{session.destroy()}
  }
- if(!model){
- progress('Loading local model…')
- const {pipeline}=await import('@huggingface/transformers')
- model=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q4',device:'wasm',progress_callback:e=>{if(e.status==='progress')progress(e.file+' · '+Math.round(e.progress)+'%')}})
+ if(active)throw Error('Another question is in progress')
+ worker??=new Worker(new URL('./inference.ts',import.meta.url),{type:'module'})
+ active=true
+ return new Promise((resolve,reject)=>{
+ const end=()=>{clearTimeout(timer);active=false;worker.onmessage=null;worker.onerror=null}
+ const fail=reason=>{end();worker.terminate();worker=null;reject(Error(reason))}
+ const timer=setTimeout(()=>fail('Local model timed out'),180000)
+ worker.onerror=e=>fail(e.message||'Worker unavailable')
+ worker.onmessage=({data})=>{
+ if(data.progress)return progress(data.progress)
+ if(data.error)return fail(data.error)
+ end();resolve(data.answer)
  }
- const r=await model([{role:'system',content:context(a,job)},{role:'user',content:message}],{max_new_tokens:100,do_sample:false})
- return r[0].generated_text.at(-1).content
+ worker.postMessage({system:context(a,job),message})
+ })
 }
 function context(a,job){return 'You are '+a.name+', a fictional '+job+' in Agentopia. Reply briefly in the visitor language. Personality: '+a.trait+'. Goal: '+a.goal+'. Memories: '+a.memory.slice(0,3).join(' / ')}
 export function Talk({a,job,id,w}){
