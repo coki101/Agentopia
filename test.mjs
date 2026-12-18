@@ -20,3 +20,12 @@ test('energy and retention',()=>{
  assert.ok(w.agents.every(a=>a.energy>=0&&a.memory.length===30))
  assert.equal(w.events.length,120)
 })
+import {isMintAddress} from './src/config/contract.mjs'
+import {test as caTest} from 'node:test'
+import caAssert from 'node:assert/strict'
+caTest('contract validation requires a complete 32-byte base58 address',()=>{
+ caAssert.equal(isMintAddress('11111111111111111111111111111111'),true) // format only; not a mint
+ caAssert.equal(isMintAddress(''),false)
+ caAssert.equal(isMintAddress('111111111111111111111111111111111'),false)
+ caAssert.equal(isMintAddress('0OIl-invalid'),false)
+})

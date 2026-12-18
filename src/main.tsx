@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {project} from './config/project'
+import {isMintAddress} from './config/contract.mjs'
 import {City,sites} from './City'
 import {jobs,zones} from '../engine.mjs'
 import './style.css'
@@ -8,13 +9,30 @@ const tabs='World|Agents|Social Hub|Agent Factory|Marketplace|Economy|Memory Vau
 const link=i=>'/app#'+i
 const logo=<a href="/" className="brand"><img src="/mark.svg"/>AGENTOPIA</a>
 function Contract(){
- const mint=project.mint.trim(),[valid,set]=useState(false),[label,copy]=useState('COPY CA')
- useEffect(()=>{if(mint)fetch('/mint').then(r=>r.json()).then(v=>set(v===true)).catch(()=>set(false))},[])
- return <section className="contract"><b>SOLANA / CA</b><code>{mint||'Launch pending'}</code>
- <button disabled={!valid} onClick={async()=>{try{await navigator.clipboard.writeText(mint);copy('COPIED')}catch{copy('Select CA manually')}setTimeout(()=>copy('COPY CA'),2400)}}>{label}</button>
- {valid?<a className="primary" href={'https://jup.ag/swap/SOL-'+mint}>BUY ${project.ticker}</a>:<button disabled>BUY ${project.ticker}</button>}
- {mint&&!valid&&<small>Mint unverified</small>}</section>
+ const mint=project.mint.trim(),ticker='$'+project.ticker.replace(/^\$/,'')
+ const syntactic=isMintAddress(mint)
+ const [verified,setVerified]=useState(false),[checking,setChecking]=useState(syntactic),[copyState,setCopyState]=useState('COPY CA')
+ useEffect(()=>{
+  if(!syntactic)return
+  const controller=new AbortController()
+  fetch('/mint',{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():false).then(v=>{setVerified(v===true);setChecking(false)}).catch(()=>{if(!controller.signal.aborted){setVerified(false);setChecking(false)}})
+  return ()=>controller.abort()
+ },[mint,syntactic])
+ useEffect(()=>{if(copyState==='COPY CA')return;const timer=setTimeout(()=>setCopyState('COPY CA'),2400);return ()=>clearTimeout(timer)},[copyState])
+ const status=!mint?'Pending launch':!syntactic?'Invalid mint format':checking?'Verifying on Solana mainnet':verified?'Verified on Solana mainnet':'Mint not verified · buy disabled'
+ const copyCA=async()=>{
+  if(!syntactic)return
+  try{await navigator.clipboard.writeText(mint);setCopyState('COPIED')}
+  catch{setCopyState('SELECT CA');const el=document.getElementById('agentopia-mint');if(el){const range=document.createRange();range.selectNodeContents(el);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range)}}
+ }
+ return <section className="contract ca-bar" aria-label="Token contract address">
+  <div className="ca-heading"><b>CONTRACT ADDRESS</b><span>SOLANA · {ticker}</span></div>
+  <div className="ca-address"><code id="agentopia-mint" className={!syntactic?'ca-pending':''} aria-label="Full contract address">{mint||'Awaiting official token launch'}</code><span className={'ca-status '+(verified?'verified':'')} role="status">{status}</span></div>
+  <div className="ca-buttons"><button type="button" className="ca-copy" disabled={!syntactic} onClick={copyCA}>{copyState}</button>
+  {syntactic&&verified?<a className="primary ca-buy" target="_blank" rel="noopener noreferrer" href={'https://jup.ag/swap/SOL-'+encodeURIComponent(mint)}>BUY {ticker} ↗</a>:<button type="button" className="primary ca-buy" disabled>BUY {ticker}</button>}</div>
+ </section>
 }
+
 function Stats({w}){
  const done=w?.tasks.filter(t=>t.phase===5).length
  return <section className="stats">{['Active Agents','World Population','Completed Tasks','Economic Activity'].map((l,i)=><div key={l}><strong>{w?[w.agents.filter(a=>a.energy>=20).length,w.agents.length,done,done*5+' CR'][i]:'—'}</strong>{l}</div>)}</section>
