@@ -3,7 +3,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 export const sites=['Genesis Tower','Energy Hub','Neural Research Center','Agent Factory','Social Arena','Residential Towers','Marketplace Exchange','Transport Station','Innovation Center','Memory Archive','Security Center','Mission Center']
 export function City({agents,onPick,hero=false,avatar=false,paused=false}){
- const host=useRef(null),live=useRef(null)
+ const controls=useRef(null),host=useRef(null),live=useRef(null)
  live.current={agents,onPick,paused}
  useEffect(()=>{
  const el=host.current
@@ -27,7 +27,7 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  }
  let seed=27;const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const cyan=0x40eeff,gold=0xffbf69,purple=0x996aff,targets=[],cars=[],people=[]
- let core,halo,planet,sky
+ let core,halo,planet,sky,train,flight,flyStart,flyEnd,aimStart,aimEnd;const sparks=[]
  const textures=[]
  // Procedural window atlas shared by all district towers.
  function paint(w,h,draw){
@@ -59,6 +59,14 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  sky.material=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;void main(){vec3 n=normalize(v);float h=max(n.y,0.);vec3 c=mix(vec3(.48,.35,.64),vec3(.025,.055,.16),smoothstep(.0,.32,h));c+=vec3(.12,.22,.35)*exp(-abs(h-.13-.05*sin(n.x*8.)) * 20.);gl_FragColor=vec4(c,1.);}'})
  planet=mesh(scene,new T.SphereGeometry(13,48,32),0xb9dbff,-26,36,-102,1,1,1)
  planet.material.fog=false;flare(-26,36,-102,63,0x9c92ff)
+ // Orbital silhouette and distant illuminated sky traffic.
+ const orbitRing=mesh(scene,new T.RingGeometry(16,21,128),0xbbccee,-26,36,-102,1,1,1)
+ orbitRing.material=new T.MeshBasicMaterial({color:0xbbaaff,transparent:true,opacity:.32,side:T.DoubleSide,depthWrite:false,fog:false})
+ orbitRing.rotation.set(1.38,.22,.35)
+ for(let i=0;i<16;i++){
+ const light=mesh(scene,sphere,i%2?cyan:gold,0,9+i*1.35,0,.45,.055,.055,true)
+ sparks.push(light)
+ }
  const lane=new T.GridHelper(155,76,0x58789f,0x234166);scene.add(lane)
  halo=flare(0,24,0,24,0x00eaff)
  for(let i=0;i<3;i++){
@@ -68,16 +76,40 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  const beacon=new T.PointLight(0x00ccff,950,44);beacon.position.set(0,24,0);scene.add(beacon)
  
  mesh(scene,cube,0x091326,0,-.6,0,320,1,320)
- const blocks=new T.InstancedMesh(cube,new T.MeshStandardMaterial({metalness:.42}),600),lights=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),16000)
+ const blocks=new T.InstancedMesh(cube,new T.MeshStandardMaterial({metalness:.42}),1250),lights=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),16000)
  scene.add(blocks,lights);blocks.count=lights.count=0
  function box(b,c,x,y,z,w,h,d){
  const i=b.count++;b.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));b.setColorAt(i,new T.Color(c))
+ }
+ // Elevated maglev, curved guide rails and vertical supports.
+ for(let radius of [23.8,24.4]){
+ const track=mesh(scene,new T.TorusGeometry(radius,.105,8,180),0x637b99,0,4,0,1,1,1)
+ track.rotation.x=Math.PI/2
+ mesh(scene,new T.TorusGeometry(radius,.026,6,180),cyan,0,4.14,0,1,1,1,true).rotation.x=Math.PI/2
+ }
+ train=new T.Group();scene.add(train)
+ for(let k=0;k<32;k++){
+ const angle=k*Math.PI/16,x=Math.sin(angle)*24.1,z=Math.cos(angle)*24.1
+ box(blocks,0x405576,x,2,z,.24,4,.24)
+ if(k<6){
+ const carriage=new T.Group();train.add(carriage)
+ carriage.position.set(Math.sin(k*.115)*24.1,4.55,Math.cos(k*.115)*24.1);carriage.rotation.y=k*.115
+ mesh(carriage,cube,0x8db7cc,0,0,0,2.65,.68,.85)
+ mesh(carriage,cube,0x091426,0,.07,0,2.58,.29,.88)
+ mesh(carriage,cube,gold,0,-.17,0,2.6,.045,.89,true)
+ }
  }
  for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
  if(Math.hypot(i,j)<4)continue
  let x=i*7,z=j*7,h=2+rand()**2*35
  if(z>0&&x>0&&Math.hypot(i,j)<8)h*=.18
  box(blocks,0x182940,x,h/2,z,4,h,4)
+ if(h>17){
+ box(blocks,0x374662,x,h+.95,z,3,1.9,3)
+ box(lights,0x81d9ff,x,h+1.92,z,3.04,.08,3.04)
+ box(lights,0x6985ae,x+1,h+3,z,.065,3,.065)
+ box(lights,0xff8844,x+1,h+4.5,z,.15,.15,.15)
+ }
  for(let y=.4;y<h;y+=.85)box(lights,rand()>.82?gold:rand()>.45?0x377ca8:0x142444,x,y,z,4.04,.09,4.04)
  }
  for(let i=0;i<12;i++){
@@ -94,6 +126,12 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  for(let y=.5;y<h;y+=3.5)box(lights,y>h-1?c:0x397491,x,y,z,5.04,.12,5.04)
  box(lights,c,x+2.52,h/2,z,.12,h,.36)
  box(lights,c,x,h+2,z,.1,3,.1)
+ }
+ // Helical exoskeleton with staggered luminous floors.
+ for(let j=0;j<36;j++){
+ const radius=4.2+.65*Math.cos(j*.17)
+ const deck=mesh(scene,new T.CylinderGeometry(radius,radius,.14,8),j%6?0x46709b:cyan,0,.5+j*.54,0,1,1,1,j%6===0)
+ deck.rotation.y=j*.043
  }
  for(let i=0;i<8;i++){
  let a=i*Math.PI/4
@@ -116,6 +154,13 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  mesh(g,cube,0xb7cfe0,s*.35,1,0,.14,.62,.22)
  mesh(g,cube,0x60819b,s*.15,.35,0,.21,.65,.26)
  }
+ for(let side of [-1,1]){
+ mesh(g,sphere,0xa7c8dc,side*.34,1.29,0,.135,.13,.17)
+ mesh(g,sphere,0x172b46,side*.155,.09,.06,.135,.09,.21)
+ mesh(g,cube,a.color,side*.35,.8,0,.15,.045,.24,true)
+ }
+ mesh(g,sphere,0x112237,0,1.63,.105,.3,.175,.19)
+ mesh(g,cube,a.color,0,1.64,.292,.3,.038,.02,true)
  people.push(g)
  }
  const resize=()=>{let w=el.clientWidth,h=el.clientHeight||1;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.setSize(w,h,false)}
@@ -126,10 +171,23 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  const hit=ray.intersectObjects(targets)[0];if(hit)live.current.onPick?.(hit.object.userData.id)
  }
  let t=0,last=0
+ controls.current=mode=>{
+ flyStart=camera.position.clone();aimStart=orbit.target.clone();flight=performance.now()
+ flyEnd=new T.Vector3(...(mode===0?[34,40,52]:mode===1?[.1,76,.1]:mode===2?[10,2.25,8]:[11,23,14]))
+ aimEnd=new T.Vector3(...(mode===2?[6,1,10]:mode===3?[0,23,0]:[0,4,0]))
+ }
+ orbit.addEventListener('start',()=>{flight=null})
  renderer.setAnimationLoop(ms=>{
  if(document.hidden||ms-last<30)return
  if(!live.current.paused)t+=Math.min(.1,(ms-last)/1000)
  last=ms
+ if(flight!=null){
+ const phase=Math.min(1,(ms-flight)/1250),ease=phase*phase*(3-2*phase)
+ camera.position.lerpVectors(flyStart,flyEnd,ease);orbit.target.lerpVectors(aimStart,aimEnd,ease)
+ if(phase===1)flight=null
+ }
+ if(train)train.rotation.y=t*.24
+ sparks.forEach((s,i)=>{s.position.x=((t*(3+i%4)+i*13)%96)-48;s.position.z=-20-6*Math.sin(i)})
  if(core){core.rotation.y=t*.4;core.rotation.z=t*.15;halo.scale.setScalar(22+2*Math.sin(t*2));sun.intensity=2.8+.65*Math.sin(t*.05)}
  if(hero)camera.position.x=30+Math.sin(t*.12)*7
  cars.forEach((m,i)=>{let a=t*.3+i*8,r=i%3===0?14:25.5;m.position.x=r*Math.sin(a);m.position.z=r*Math.cos(a);m.rotation.y=a})
@@ -144,5 +202,5 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  })
  return ()=>{ro.disconnect();orbit.dispose();renderer.setAnimationLoop(null);scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()});textures.forEach(m=>m.dispose());facade.dispose();renderer.dispose();el.replaceChildren()}
  },[avatar,hero])
- return <div className="city" ref={host}/>
+ return <><div className="city" ref={host}/>{!hero&&!avatar&&<div className="lenses">{["Orbit","Aerial","Street","Core"].map((l,i)=><button key={l} onClick={()=>controls.current?.(i)}>{l}</button>)}</div>}</>
 }

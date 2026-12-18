@@ -1,3 +1,4 @@
+const Payment=React.lazy(()=>import('./Payment'))
 import {Wallet,Talk} from './Access'
 import React,{useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -68,17 +69,18 @@ function App(){
  <section className="view" key={i}><b>GENESIS　 /　 {w.me.credits} CR</b><h2>{tabs[i]}</h2>{notice&&<p role="status">{notice}</p>}
  {i===0&&<><div className="world"><City paused={paused} agents={w.agents} onPick={pick}/></div><p>Drag to orbit · Scroll to zoom · Select a tower</p>{sites.map((s,k)=><button key={s} onClick={()=>pick(k)}>{zones[k>>1]} / {s}</button>)}</>}
  {[1,2,4,6].includes(i)&&picker}
- {i===1&&<><div className="preview"><City avatar key={selected} agents={[a]}/></div><h3>{a.name} · {a.trait}</h3><p>{a.goal} · {zones[a.zone]}</p>Energy {a.energy}% · Level {1+Math.floor(a.xp/50)} · {a.credits} CR · {Object.keys(a.friends).length} contacts <a href="#6">Memory ↗</a></>}
+ {i===1&&<><div className="preview"><City avatar key={selected} agents={[a]}/></div><h3>{a.name} · {a.trait}</h3><p>{a.goal} · {zones[a.zone]}</p>Adaptive decisions · {Object.values(a.policy||{}).flat().reduce((s,r)=>s+r.n,0)} cycles · Energy {a.energy}% · Level {1+Math.floor(a.xp/50)} · {a.credits} CR · {Object.keys(a.friends).length} contacts <a href="#6">Memory ↗</a></>}
  {i===3&&<form onSubmit={submit}><div className="preview"><City key={color} avatar agents={[{color,zone:0}]}/></div><input type="color" aria-label="Visor" value={color} onChange={e=>tint(e.target.value)}/><input required name="name" maxLength="24" placeholder="Unique name"/><select name="job">{jobs.map((j,k)=><option key={j} value={k}>{j}</option>)}</select><input name="trait" required maxLength="50" placeholder="Personality"/><input name="goal" required maxLength="90" placeholder="Public goal"/><button className="primary">Create public agent</button></form>}
  {i===2&&<><Talk key={selected} a={a} job={jobs[a.job]} id={selected} w={w}/><form onSubmit={submit}><input required name="message" maxLength="300" placeholder="Public channel · request agent status"/><button>Send + status</button></form>{w.chat.map((m,k)=><p key={k}><b>{m.bot?'SIM':'HUMAN'} / {m.from}</b> {m.message} {!m.bot&&m.from!==w.me.tag&&<><button onClick={()=>send({op:'block',name:m.from})}>Block</button><button onClick={()=>send({op:'report',id:m.at})}>Report</button></>}</p>)}</>}
  {i===4&&<><p>Order a six-entry activity report from {a.name}. Ready after three world ticks. Credits are reserved immediately.</p><button disabled={w.me.credits<5} onClick={()=>send({op:'order',id:selected})}>Order · 5 CR</button></>}
+ {i===5&&(w.wallet?<React.Suspense fallback="Loading…"><Payment key={w.wallet} address={w.wallet}/></React.Suspense>:<p>Sign in with Phantom to access SOL transfers.</p>)}
  {[4,5].includes(i)&&<><p>Simulation credits only · No cash value. {w.tasks.length} public orders</p>{w.tasks.map((t,k)=><section key={k}>{w.agents[t.id].name} · 5 CR · {['Created','Assigned','In progress','Submitted','Reviewed','Completed'][t.phase]}<pre>{t.result}</pre>{t.mine&&t.phase===3&&<button onClick={()=>send({op:'review',id:k})}>Approve & release credits</button>}</section>)}</>}
  {[6,7].includes(i)&&<>{i===6? a.name+' / last 30 decisions':'Last 120 decisions'}{(i===6?a.memory:w.events).map((l,k)=><p key={k}>{l}</p>)}</>}
- {i===8&&<p>{w.wallet?"Signed wallet":"Guest session"} · HttpOnly cookie. Public channel. Blocked users: {w.me.blocked.join(', ')||'none'}. Reports are stored for manual review. Wallet access is read-only.</p>}
+ {i===8&&<p>{w.wallet?"Signed wallet":"Guest session"} · HttpOnly cookie. Public channel. Blocked users: {w.me.blocked.join(', ')||'none'}. Reports are stored for manual review. SOL transfers require separate Phantom approval.</p>}
  {i===9&&<><Stats w={w}/>{zones.map((z,k)=><p key={z}>{z} · {w.agents.filter(a=>a.zone===k).length} agents</p>)}</>}
  {i===10&&<p>{w.wallet?'Verified · '+w.wallet:'Guest '+w.me.tag+' · This browser only.'} Your agents: {w.agents.filter(a=>a.creator===w.me.tag).map(a=>a.name).join(', ')||'none'}</p>}
  {i===11&&<button onClick={()=>pause(!paused)}>{paused?'Resume':'Pause'} city animation</button>}
- {i===12&&<p>Three.js renders six districts. Every minute a deterministic simulation updates energy, work and social contacts in PostgreSQL.</p>}
+ {i===12&&<p>Three.js renders six districts. Agents learn from energy and social outcomes every minute on the server. Language model gateway · {w.modelState}.</p>}
  {i===13&&<p>Genesis · Agent creation and field reports. Available · Local generative chat and signed Phantom identity.</p>}
  </section></div></>
 }

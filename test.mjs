@@ -53,3 +53,9 @@ test('adaptive policy persists one reward per cycle',()=>{
  const w=genesis(0);advance(w,120)
  for(const a of w.agents)assert.equal(Object.values(a.policy).flat().reduce((s,r)=>s+r.n,0),120)
 })
+import {lamports,sol} from './amount.mjs'
+test('SOL exactness and invalid payments',()=>{
+ assert.equal(lamports('0.000000001'),1)
+ assert.equal(sol(lamports('0.099999999')+1),'0.100000000')
+ for(const v of ['-2','1e2','0','0.0000000001','1,1','Infinity'])assert.throws(()=>lamports(v))
+})
