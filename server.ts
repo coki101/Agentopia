@@ -5,10 +5,11 @@ import {readFileSync} from 'node:fs'
 import bs58 from 'bs58'
 import {project} from './src/config/project'
 import {agent,advance,genesis,review,jobs} from './engine.mjs'
+import {hash,token,check,prompt} from './identity.mjs'
 const app=Fastify({bodyLimit:4096,trustProxy:1})
 const db=postgres(process.env.DATABASE_URL!,{max:4})
 const minute=()=>Math.floor(Date.now()/60000)
-await db.unsafe(readFileSync('schema.sql','utf8'))
+for(const stmt of readFileSync('schema.sql','utf8').split(';'))if(stmt.trim())await db.unsafe(stmt)
 await db`insert into genesis values(1,${db.json(genesis(minute()))}) on conflict do nothing`
 await app.register(import('@fastify/rate-limit'),{max:100,timeWindow:60000})
 await app.register(import('@fastify/static'),{root:process.cwd()+'/dist',index:false})
@@ -41,6 +42,63 @@ async function change(fn){
  })
 }
 setInterval(()=>change(()=>({})).catch(()=>console.error('World tick failed')),60000).unref()
+const origin=process.env.RENDER_EXTERNAL_URL||'http://localhost:3000'
+const authCookie=(value,ttl)=>'identity='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+ttl+(process.env.RENDER?'; Secure':'')
+const session=req=>hash(req.headers.cookie?.match(/(?:^|; )identity=([a-f0-9]{64})/)?.[1]||'')
+async function account(req){
+ const [row]=await db`select address from access_tokens where digest=${session(req)} and challenge is null and expires>now()`
+ return row?.address
+}
+const secret=process.env.OPENAI_API_KEY||process.env.NEON_AI_GATEWAY_TOKEN
+const aiURL=process.env.OPENAI_API_KEY?'https://api.openai.com/v1':process.env.NEON_AI_GATEWAY_BASE_URL+'/openai/v1'
+const enabled=!!(secret&&process.env.AI_MODEL&&aiURL.startsWith('https://'))
+app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)=>{
+ if(req.headers.origin!==origin||req.headers['x-world']!=='genesis')return res.code(403).send({})
+ const {op,address,signature,id,message}=req.body as any
+ const deny=(code=400)=>res.code(code).send({error:'Request unavailable'})
+ if(op==='logout'){
+ await db`delete from access_tokens where digest=${session(req)}`
+ res.header('Set-Cookie',authCookie('',0));return {ok:true}
+ }
+ if(op==='challenge'){
+ if(typeof address!=='string'||! /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)||bs58.decode(address).length!==32)return deny()
+ const nonce=token()
+ const challenge=origin+' wants you to sign in to AGENTOPIA.\nSolana account: '+address+'\nAuthentication only. No transaction or token approval.\nNonce: '+nonce+'\nExpires: '+new Date(Date.now()+120000).toISOString()
+ await db`delete from access_tokens where expires<=now() or digest=${session(req)}`
+ await db`insert into access_tokens values(${hash(nonce)},${address},${challenge},now()+interval '2 minutes')`
+ res.header('Set-Cookie',authCookie(nonce,120));return {challenge}
+ }
+ if(op==='verify'){
+ const [row]=await db`delete from access_tokens where digest=${session(req)} and challenge is not null and expires>now() returning *`
+ if(!row||row.address!==address||typeof signature!=='string'||!check(bs58.decode(address),Buffer.from(signature,'base64'),row.challenge))return deny(401)
+ const key=token()
+ await db`insert into access_tokens values(${hash(key)},${address},null,now()+interval '2 hours')`
+ res.header('Set-Cookie',authCookie(key,7200));return {address}
+ }
+ const wallet=await account(req)
+ if(!wallet)return deny(401)
+ if(op==='portfolio'){
+ try{
+ if(await rpc('getGenesisHash')!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp')return deny(503)
+ const [balance,recent]=await Promise.all([rpc('getBalance',[wallet]),rpc('getSignaturesForAddress',[wallet,{limit:5}])])
+ if(!balance)return deny(503)
+ return {address:wallet,sol:balance.value/1e9,recent:recent?.map(x=>({signature:x.signature,failed:!!x.err}))??null}
+ }catch{return deny(503)}
+ }
+ if(op==='ask'&&enabled&&Number.isInteger(id)&&typeof message==='string'&&message.trim()&&message.length<=300){
+ const [{state}]=await db`select state from genesis where id=1`
+ const a=state.agents[id];if(!a)return deny()
+ const [budget]=await db`insert into ai_usage values(current_date,1) on conflict(day) do update set calls=ai_usage.calls+1 where ai_usage.calls<50 returning calls`
+ if(!budget)return deny(429)
+ try{
+ const reply=await fetch(aiURL+'/responses',{method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.AI_MODEL,instructions:prompt(a,jobs[a.job]),input:message,max_output_tokens:240,store:false}),signal:AbortSignal.timeout(25000)})
+ const answer=(await reply.json()).output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text
+ if(answer)return {answer}
+ }catch{}
+ return deny(503)
+ }
+ return deny()
+})
 app.post('/state',async(req,res)=>{
  if(req.headers['x-world']!=='genesis'||req.headers['sec-fetch-site']==='cross-site')return res.code(403).send({})
  let key=req.headers.cookie?.match(/(?:^|; )genesis=([a-f0-9]{64})(?:;|$)/)?.[1]
@@ -48,7 +106,8 @@ app.post('/state',async(req,res)=>{
  key=randomBytes(32).toString('hex')
  res.header('Set-Cookie','genesis='+key+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+(process.env.RENDER?'; Secure':''))
  }
- const user=createHash('sha256').update(key).digest('hex')
+ const wallet=await account(req)
+ const user=wallet?hash('wallet:'+wallet):createHash('sha256').update(key).digest('hex')
  const tag=user.slice(0,10)
  const {op,id,name,job,trait,goal,color,message}=req.body as any
  const valid=(s,n)=>typeof s==='string'&&s.trim()&&s.length<=n
@@ -70,7 +129,7 @@ app.post('/state',async(req,res)=>{
  else throw Error()
  w.users[user]=me
  }
- return {dirty:!!op,me,tick:w.tick,agents:w.agents,events:w.events,chat:w.chat.filter(m=>!me.blocked.includes(m.from)),tasks:w.tasks.map(({owner,...t})=>({...t,mine:owner===user}))}
+ return {wallet,enabled,dirty:!!op,me,tick:w.tick,agents:w.agents,events:w.events,chat:w.chat.filter(m=>!me.blocked.includes(m.from)),tasks:w.tasks.map(({owner,...t})=>({...t,mine:owner===user}))}
  })}catch(e){if(e.code)throw e;return res.code(400).send({error:'Action unavailable. Check name, balance or task status.'})}
 })
 await app.listen({port:Number(process.env.PORT||3000),host:'0.0.0.0'})

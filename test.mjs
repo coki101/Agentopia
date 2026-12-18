@@ -29,3 +29,15 @@ caTest('contract validation requires a complete 32-byte base58 address',()=>{
  caAssert.equal(isMintAddress('111111111111111111111111111111111'),false)
  caAssert.equal(isMintAddress('0OIl-invalid'),false)
 })
+
+
+import {generateKeyPairSync,sign} from 'node:crypto'
+import {check} from './identity.mjs'
+test('Ed25519 binds account and exact challenge',()=>{
+ const keys=generateKeyPairSync('ed25519')
+ const pk=keys.publicKey.export({format:'der',type:'spki'}).subarray(-32)
+ const sig=sign(null,Buffer.from('nonce1'),keys.privateKey)
+ assert.ok(check(pk,sig,'nonce1'))
+ assert.ok(!check(pk,sig,'nonce2'))
+ assert.ok(!check(pk.subarray(1),sig,'nonce1'))
+})

@@ -13,9 +13,9 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.1,450)
  scene.background=new T.Color(0x101b39)
  scene.fog=new T.FogExp2(0x293d68,.012)
- camera.position.set(...(avatar?[2,1.7,3]:hero?[34,21,44]:[34,40,52]))
+ camera.position.set(...(avatar?[2,1.7,3]:hero?[34,24,44]:[34,40,52]))
  const orbit=new OrbitControls(camera,renderer.domElement)
- orbit.target.set(0,avatar?.9:hero?10:4,0)
+ orbit.target.set(0,avatar?.9:hero?14:4,0)
  orbit.enabled=!hero;orbit.maxPolarAngle=1.49;orbit.maxDistance=avatar?7:110;orbit.minDistance=avatar?2:4
  scene.add(new T.HemisphereLight(0xcceeff,0x806aff,2))
  const sun=new T.DirectionalLight(0xffcbac,3);sun.position.set(15,18,-18);scene.add(sun)
@@ -27,8 +27,46 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  }
  let seed=27;const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const cyan=0x40eeff,gold=0xffbf69,purple=0x996aff,targets=[],cars=[],people=[]
- let core
+ let core,halo,planet,sky
+ const textures=[]
+ // Procedural window atlas shared by all district towers.
+ function paint(w,h,draw){
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
+ draw(canvas.getContext('2d'));const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.push(map);return map
+ }
+ const glow=paint(256,256,c=>{
+ const grad=c.createRadialGradient(128,128,0,128,128,128)
+ ;['#ffffff','#49caff88','#385dff33','#14004700'].forEach((v,i)=>grad.addColorStop([0,.12,.43,1][i],v))
+ c.fillStyle=grad;c.fillRect(0,0,256,256)
+ })
+ function flare(x,y,z,size,color){
+ const s=new T.Sprite(new T.SpriteMaterial({map:glow,transparent:true,blending:T.AdditiveBlending,depthWrite:false,color}))
+ s.position.set(x,y,z);s.scale.setScalar(size);scene.add(s);return s
+ }
+ const glass=paint(512,1024,c=>{
+ c.fillStyle='#061127';c.fillRect(0,0,512,1024)
+ for(let y=0;y<40;y++)for(let x=0;x<16;x++){
+ c.fillStyle=rand()<.18?(rand()<.35?'#ffd495':'#83d7ff'):rand()<.5?'#183253':'#0c2036'
+ c.fillRect(x*32+3,y*25.6+3,26,17)
+ }
+ })
+ const facade=new T.MeshStandardMaterial({map:glass,emissiveMap:glass,emissive:0xffffff,emissiveIntensity:.75,roughness:.27,metalness:.65})
+ if(avatar){flare(0,1,-1,5,0x8855ff);mesh(scene,new T.CylinderGeometry(.9,1,.12,48),cyan,0,-.06,0,1,1,1,true)}
+ 
  if(!avatar){
+ scene.fog=new T.FogExp2(0x273c69,.009)
+ sky=mesh(scene,new T.SphereGeometry(195,48,32),0xffffff,0,0,0,1,1,1)
+ sky.material=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;void main(){vec3 n=normalize(v);float h=max(n.y,0.);vec3 c=mix(vec3(.48,.35,.64),vec3(.025,.055,.16),smoothstep(.0,.32,h));c+=vec3(.12,.22,.35)*exp(-abs(h-.13-.05*sin(n.x*8.)) * 20.);gl_FragColor=vec4(c,1.);}'})
+ planet=mesh(scene,new T.SphereGeometry(13,48,32),0xb9dbff,-26,36,-102,1,1,1)
+ planet.material.fog=false;flare(-26,36,-102,63,0x9c92ff)
+ const lane=new T.GridHelper(155,76,0x58789f,0x234166);scene.add(lane)
+ halo=flare(0,24,0,24,0x00eaff)
+ for(let i=0;i<3;i++){
+ const band=mesh(scene,new T.TorusGeometry(4+i*.58,.036,8,128),i===1?gold:cyan,0,24,0,1,1,1,true)
+ band.rotation.set(.85+i*.35,i*1.1,.4)
+ }
+ const beacon=new T.PointLight(0x00ccff,950,44);beacon.position.set(0,24,0);scene.add(beacon)
+ 
  mesh(scene,cube,0x091326,0,-.6,0,320,1,320)
  const blocks=new T.InstancedMesh(cube,new T.MeshStandardMaterial({metalness:.42}),600),lights=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),16000)
  scene.add(blocks,lights);blocks.count=lights.count=0
@@ -44,9 +82,16 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  }
  for(let i=0;i<12;i++){
  let angle=i*Math.PI/6,x=19*Math.sin(angle),z=19*Math.cos(angle),h=5+(1-Math.cos(angle))*6+rand()*5,c=[cyan,purple,gold][i%3]
- let b=mesh(scene,cube,0x214061,x,h/2,z,5,h,5);b.userData.id=i;targets.push(b)
+ let b=mesh(scene,cube,0x214061,x,h/2,z,5,h,5);b.material=facade
+ flare(x,h+2,z,7,c)
+ for(let k=0;k<4;k++){
+ const dx=k%2?2.54:-2.54,dz=k<2?2.54:-2.54
+ box(blocks,0x677c96,x+dx,h/2,z+dz,.26,h+.25,.26)
+ }
+ for(let k=0;k<3;k++)box(blocks,0x334b66,x,h+.5+k*.55,z,4.7-k,.55,4.7-k)
+ b.userData.id=i;targets.push(b)
  box(blocks,0x355675,x,h+.5,z,4,1,4)
- for(let y=.5;y<h;y+=.7)box(lights,y>h-1?c:0x397491,x,y,z,5.04,.12,5.04)
+ for(let y=.5;y<h;y+=3.5)box(lights,y>h-1?c:0x397491,x,y,z,5.04,.12,5.04)
  box(lights,c,x+2.52,h/2,z,.12,h,.36)
  box(lights,c,x,h+2,z,.1,3,.1)
  }
@@ -85,7 +130,7 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  if(document.hidden||ms-last<30)return
  if(!live.current.paused)t+=Math.min(.1,(ms-last)/1000)
  last=ms
- if(core)core.rotation.y=t*.4
+ if(core){core.rotation.y=t*.4;core.rotation.z=t*.15;halo.scale.setScalar(22+2*Math.sin(t*2));sun.intensity=2.8+.65*Math.sin(t*.05)}
  if(hero)camera.position.x=30+Math.sin(t*.12)*7
  cars.forEach((m,i)=>{let a=t*.3+i*8,r=i%3===0?14:25.5;m.position.x=r*Math.sin(a);m.position.z=r*Math.cos(a);m.rotation.y=a})
  live.current.agents.forEach((a,i)=>{
@@ -97,7 +142,7 @@ export function City({agents,onPick,hero=false,avatar=false,paused=false}){
  })
  orbit.update();renderer.render(scene,camera)
  })
- return ()=>{ro.disconnect();orbit.dispose();renderer.setAnimationLoop(null);scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()});renderer.dispose();el.replaceChildren()}
+ return ()=>{ro.disconnect();orbit.dispose();renderer.setAnimationLoop(null);scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()});textures.forEach(m=>m.dispose());facade.dispose();renderer.dispose();el.replaceChildren()}
  },[avatar,hero])
  return <div className="city" ref={host}/>
 }

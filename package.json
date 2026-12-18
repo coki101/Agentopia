@@ -17,6 +17,7 @@
     "@fastify/rate-limit": "^10.3.0",
     "postgres": "3.4.7",
     "tsx": "^4.20.6",
-    "bs58": "6.0.0"
+    "bs58": "6.0.0",
+    "@huggingface/transformers": "3.8.1"
   }
 }

@@ -16,3 +16,13 @@
 .ca-bar button:disabled{opacity:.42;cursor:not-allowed}
 .ca-bar button:focus-visible,.ca-bar a:focus-visible{outline:2px solid #a8f4ff;outline-offset:3px}
 @media(max-width:850px){.ca-bar.contract{grid-template-columns:minmax(0,1fr);gap:10px;margin:0 4vw;padding:12px}.ca-heading{flex-direction:row;align-items:center;justify-content:space-between;border-bottom:1px solid #31495d;padding-bottom:8px}.ca-address{border:0;padding:0}.ca-address code{font-size:12px}.ca-buttons{width:100%}.ca-buttons>*{flex:1;min-width:0}}
+
+
+.wallet{position:relative}.wallet section{position:absolute;right:0;top:100%;width:min(360px,85vw);z-index:10;padding:18px;background:#0a1323;border:1px solid #00d9ff;border-radius:12px;box-shadow:0 12px 40px #000b}
+details{padding:18px;margin-block:14px;background:linear-gradient(120deg,#102439,#14152d);border:1px solid #305379;border-radius:10px}summary{cursor:pointer;color:#76eaff}details input[type=checkbox]{width:auto}
+.world,.preview{border-radius:14px;border:1px solid #304767;box-shadow:0 15px 40px #0008}
+article:before{content:'';position:absolute;inset:0;box-shadow:inset 0 0 80px #02061380;pointer-events:none;z-index:1}
+.copy{animation:arrival .9s ease-out both}.copy h1{letter-spacing:-.04em;filter:drop-shadow(0 6px 24px #31bbff35)}
+.primary{box-shadow:0 0 24px #00d9ff24}footer a,button,.primary{transition:transform .25s,box-shadow .25s}footer a:hover,.primary:hover{transform:translateY(-3px);box-shadow:0 0 22px #00d9ff33}
+@keyframes arrival{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.copy{animation:none}}
