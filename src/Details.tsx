@@ -1,0 +1,37 @@
+import React,{useState,useEffect} from 'react'
+import {jobs,zones} from '../engine.mjs'
+import {Icon} from './Genesis'
+export function Directory({w,select,selected,i}){
+ const [query,update]=useState('')
+ return <><input placeholder="Filter by agent or profession" value={query} onChange={e=>update(e.target.value)}/><div className="directory">{w.agents.map((a,k)=>(a.name+' '+jobs[a.job]).toLowerCase().includes(query.toLowerCase())&&<button className={selected===k?'active':''} key={k} onClick={()=>select(k)}><Icon n={i===4?4:1}/><strong>{a.name}</strong><small>{jobs[a.job]}</small><small>{i===4?'Field report · 5 CR':zones[a.zone]}</small></button>)}</div></>
+}
+export function Archive({a}){
+ const [key,set]=useState('')
+ const entries=a.memory.slice(0,30)
+ return <div className="archive"><svg viewBox="-180 -150 360 300">
+ {entries.map((m,i)=>{
+ const r=54+Math.sqrt(i)*15,x=Math.cos(i*2.4)*r,y=Math.sin(i*2.4)*r
+ return <g key={m} tabIndex={0} role="button" onKeyDown={e=>e.key==='Enter'&&set(m)} onClick={()=>set(m)}><title>{m}</title><path d={'M0 0 L'+x+' '+y} stroke="#4cdafa77"/><circle cx={x} cy={y} r={m===key?10:6} fill={m===key?'#ffd580':'#50ecff'}/></g>
+ })}
+ <circle r="19" fill="#eaba72"/><text textAnchor="middle" y="5" fontSize="14">{entries.length}</text></svg><div><h3>{a.name} · Episode</h3><p>{key||entries[0]||'Waiting for first memory'}</p><small>Select a memory node or browse the timeline.</small></div></div>
+}
+export function Activity({w,economy,select}){
+ const [k,set]=useState(0),values=w.agents.map(a=>economy?a.credits:a.xp)
+ return <section><h3>{economy?'Earned credits':'Work cycles'} · {w.agents[k].name} / {values[k]}</h3>
+ <div className="bars">{values.map((v,id)=><button key={id} className={k===id?'active':''} title={w.agents[id].name+' · '+v} onClick={()=>set(id)}><span>{v}</span><i style={{height:Math.max(1,118*v/Math.max(1,...values))}}/>{w.agents[id].name}</button>)}</div>
+ <a href="#1" onClick={()=>select(k)}>Inspect {w.agents[k].name} ↗</a></section>
+}
+export function Timeline({lines}){
+ const [q,set]=useState('')
+ return <><input type="search" placeholder="Search events, people or districts" value={q} onChange={e=>set(e.target.value)}/>{lines.filter(l=>l.toLowerCase().includes(q.toLowerCase())).map((l,k)=><p key={k}><time>{l.slice(0,15)}</time>{l.slice(15)}</p>)}</>
+}
+export function Sound(){
+ const [active,set]=useState(false)
+ useEffect(()=>{
+ if(!active)return
+ const ctx=new AudioContext(),gain=ctx.createGain();gain.gain.value=.018;gain.connect(ctx.destination)
+ for(const hz of [110,164.81,220.3]){const osc=ctx.createOscillator();osc.frequency.value=hz;osc.connect(gain);osc.start()}
+ return ()=>{ctx.close()}
+ },[active])
+ return <button onClick={()=>set(!active)}>{active?'Mute':'Preview'} ambient audio</button>
+}

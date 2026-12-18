@@ -7,7 +7,7 @@ export const sites=['Genesis Tower','Energy Hub','Research District','Agent Fact
 export const plots=[[5,-11],[-28,-11],[-19,-7],[-15,9],[1,8],[21,-16],[18,3],[15,17],[-7,-18],[-23,20],[27,14],[1,24]]
 const heights=[21,7,10,5,4.4,13,7,4.2,9,7,10,5]
 const zonePlot=[0,2,4,6,8,5]
-export function City({agents,selected=0,onPick,onAgent,control,quality='HIGH',avatar=false,paused=false}){
+export function City({agents,selected=0,onPick=null,onAgent=null,control=null,quality='HIGH',avatar=false,paused=false}){
  const host=useRef(null),live=useRef(null),local=useRef(null),[mode,choose]=useState('Orbit'),[failed,fail]=useState(false)
  live.current={agents,selected,onPick,onAgent,paused}
  const command=control||local
@@ -31,7 +31,7 @@ export function City({agents,selected=0,onPick,onAgent,control,quality='HIGH',av
  const home=new V(0,14.4,40),look=new V(0,7.2,0)
  camera.position.copy(avatar?new V(.85,1.27,2.97):home);orbit.target.copy(avatar?new V(0,.92,0):look)
  let seed=94;const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
- const resources=new Set(),marks=[],pickables=[],people=[],shuttles=[],rings=[]
+ const resources=new Set<{dispose:()=>void}>(),marks=[],pickables=[],people=[],shuttles=[],rings=[]
  function paint(w,h,fn){
  const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'))
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;resources.add(map);return map

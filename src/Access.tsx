@@ -6,7 +6,7 @@ async function api(data){
 }
 export function Wallet({w,refresh}){
  const [info,set]=useState(null),[error,msg]=useState(''),[busy,lock]=useState(false)
- const provider=window.phantom?.solana
+ const provider=(window as Window & {phantom?: {solana?:any}}).phantom?.solana
  async function logout(){
  await api({op:'logout'});set(null);await refresh()
  }
@@ -38,7 +38,7 @@ export function Wallet({w,refresh}){
 }
 let worker,active=false
 async function local(a,job,message,progress){
- const LM=window.LanguageModel
+ const LM=(window as Window & {LanguageModel?:any}).LanguageModel
  if(LM&&await LM.availability()!=='unavailable'){
  const session=await LM.create({monitor(m){m.addEventListener('downloadprogress',e=>progress(Math.round(e.loaded*100)+'%'))}})
  try{return await session.prompt(context(a,job)+'\nVisitor: '+message,{signal:AbortSignal.timeout(60000)})}finally{session.destroy()}
@@ -75,5 +75,5 @@ export function Talk({a,job,id,w}){
  const answer=remote?(await api({op:'ask',id,message})).answer:await local(a,job,message,set)
  set((remote?'Cloud AI':'Local AI')+' / '+a.name+' · '+answer)
  }catch(e){set('Generation unavailable · '+e.message)}finally{lock(false)}
- }}><input name="question" maxLength="300" required placeholder="Ask about a recent memory"/><button disabled={busy}>{cloud&&w.wallet&&w.enabled?'Ask cloud AI':'Load & ask local AI'}</button></form><p aria-live="polite">{reply}</p><div><b>WORLD LOG · LATEST VERIFIED SIMULATION EVENTS</b>{a.memory.slice(0,3).map((line,i)=><p key={i}>{line}</p>)}</div></details>
+ }}><input name="question" maxLength={300} required placeholder="Ask about a recent memory"/><button disabled={busy}>{cloud&&w.wallet&&w.enabled?'Ask cloud AI':'Load & ask local AI'}</button></form><p aria-live="polite">{reply}</p><div><b>WORLD LOG · LATEST VERIFIED SIMULATION EVENTS</b>{a.memory.slice(0,3).map((line,i)=><p key={i}>{line}</p>)}</div></details>
 }

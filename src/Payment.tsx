@@ -16,13 +16,13 @@ export default function Payment({address}){
  try{await fn()}catch(e){msg(e.message||'Cancelled')}finally{lock(false);guard.current=false}
  }
  function provider(){
- const p=window.phantom?.solana
+ const p=(window as Window & {phantom?: {solana?:any}}).phantom?.solana
  if(!p?.isPhantom||p.publicKey?.toString()!==address)throw Error('Reconnect the signed Phantom account')
  return p
  }
  async function prepare(form){
  provider()
- window.Buffer??=Buffer
+ Object.assign(window,{Buffer})
  const {PublicKey,Transaction,SystemProgram}=await import('@solana/web3.js')
  const from=new PublicKey(address),to=new PublicKey(form.recipient.value.trim())
  if(from.equals(to)||!PublicKey.isOnCurve(to.toBytes()))throw Error('Use another standard wallet address')

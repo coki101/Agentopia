@@ -1,7 +1,7 @@
 import {preview} from 'vite'
 import chromium from '@sparticuz/chromium'
 import puppeteer from 'puppeteer-core'
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 import {genesis,advance} from './engine.mjs'
 const out='visual-report'
 mkdirSync(out,{recursive:true})
@@ -15,16 +15,18 @@ const now=Math.floor(Date.now()/60000)
 const w=genesis(now-7);advance(w,now)
 p.on('pageerror',e=>{errors.push(e.message);console.log('Page error',e.message)})
 p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))})
+p.on('requestfailed',r=>console.log('request failed',r.url(),r.failure()?.errorText))
 await p.setRequestInterception(true)
 p.on('request',req=>{
 if(req.url().endsWith('/state'))return req.respond({contentType:'application/json',body:JSON.stringify({...w,me:{tag:'QA',credits:30,blocked:[]}})})
-if(req.url().endsWith('/app'))return req.continue({url:'http://127.0.0.1:4317/index.html'})
+if(req.url().endsWith('/app'))return req.respond({status:200,contentType:'text/html',body:readFileSync('dist/index.html')})
 return req.continue()
 })
 for(const path of ['/','/app']){
  const start=Date.now()
  await p.setViewport({width:1920,height:1080})
  await p.goto('http://127.0.0.1:4317'+path)
+ console.log('Route',p.url(),await p.evaluate(()=>document.body.innerText.slice(0,130)))
  await p.waitForSelector(path==='/'?'footer':'.world',{timeout:12000})
  await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getTiming().iterations===1).forEach(a=>a.finish()))
  const ms=Date.now()-start

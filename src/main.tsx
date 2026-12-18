@@ -1,3 +1,4 @@
+import {Sound,Timeline,Activity,Directory,Archive} from './Details'
 const Payment=React.lazy(()=>import('./Payment'))
 import {Wallet,Talk} from './Access'
 import React,{useEffect,useState} from 'react'
@@ -51,7 +52,7 @@ function App(){
  const [w,set]=useState(null),[notice,say]=useState(''),[color,tint]=useState('#00d9ff'),[paused,pause]=useState(false),[selected,select]=useState(0),[online,status]=useState(false)
  const route=()=>tabs[+location.hash.slice(1)]?+location.hash.slice(1):0
  const [i,go]=useState(route)
- async function send(data={}){
+ async function send(data:Record<string,unknown>={}){
  try{
  const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json','X-World':'genesis'},body:JSON.stringify(data)})
  if(!r.ok){if(r.status===400)return say('Action unavailable. Check name, balance or task status.');throw Error()}
@@ -67,15 +68,19 @@ function App(){
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));send(i===3?{...d,op:'create',job:+d.job,color}:{op:'say',message:d.message,id:selected});e.target.reset()
  }
  return <Command {...{tabs,i,w,online,logo}} wallet={<Wallet w={w} refresh={()=>send()}/>}>
- {i===0?<World {...{w,selected,select,paused,quality,pick,online}}/>:<section className="view" key={i}><b>GENESIS　 /　 {w.me.credits} CR</b><h2><Icon n={i}/>{tabs[i]}</h2>{notice&&<p role="status">{notice}</p>}
+ {i===0?<World {...{w,selected,select,paused,quality,pick,online}}/>:<section className={"view module"+i} key={i}><b>GENESIS　 /　 {w.me.credits} CR</b><h2><Icon n={i}/>{tabs[i]}</h2>{notice&&<p role="status">{notice}</p>}
  {[1,2,4,6].includes(i)&&picker}
- {i===1&&<><div className="preview"><City avatar key={selected} agents={[a]}/></div><h3>{a.name} · {a.trait}</h3><p>{a.goal} · {zones[a.zone]}</p>Adaptive decisions · {Object.values(a.policy||{}).flat().reduce((s,r)=>s+r.n,0)} cycles · Energy {a.energy}% · Level {1+Math.floor(a.xp/50)} · {a.credits} CR · {Object.keys(a.friends).length} contacts <a href="#6">Memory ↗</a></>}
- {i===3&&<form onSubmit={submit}><div className="preview"><City key={color} avatar agents={[{color,zone:0}]}/></div><input type="color" aria-label="Visor" value={color} onChange={e=>tint(e.target.value)}/><input required name="name" maxLength="24" placeholder="Unique name"/><select name="job">{jobs.map((j,k)=><option key={j} value={k}>{j}</option>)}</select><input name="trait" required maxLength="50" placeholder="Personality"/><input name="goal" required maxLength="90" placeholder="Public goal"/><button className="primary">Create public agent</button></form>}
- {i===2&&<><Talk key={selected} a={a} job={jobs[a.job]} id={selected} w={w}/><form onSubmit={submit}><input required name="message" maxLength="300" placeholder="Public channel · request agent status"/><button>Send + status</button></form>{w.chat.map((m,k)=><p key={k}><b>{m.bot?'SIM':'HUMAN'} / {m.from}</b> {m.message} {!m.bot&&m.from!==w.me.tag&&<><button onClick={()=>send({op:'block',name:m.from})}>Block</button><button onClick={()=>send({op:'report',id:m.at})}>Report</button></>}</p>)}</>}
+ {[1,2,4].includes(i)&&<Directory {...{w,select,selected,i}}/>}
+ {i===6&&<Archive a={a} key={selected}/>}
+ {[5,9].includes(i)&&<Activity w={w} economy={i===5} select={select}/>}
+ {i===11&&<Sound/>}
+ {i===1&&<><div className="preview"><City quality={quality} avatar key={selected} agents={[a]}/></div><h3>{a.name} · {a.trait}</h3><p>{a.goal} · {zones[a.zone]}</p>Adaptive decisions · {Object.values(a.policy||{}).flat().reduce((s:number,r:{n:number})=>s+r.n,0)} cycles · Energy {a.energy}% · Level {1+Math.floor(a.xp/50)} · {a.credits} CR · {Object.keys(a.friends).length} contacts <a href="#6">Memory ↗</a></>}
+ {i===3&&<form onSubmit={submit}><div className="preview"><City key={color} avatar agents={[{color,zone:0}]}/></div><input type="color" aria-label="Visor" value={color} onChange={e=>tint(e.target.value)}/><input required name="name" maxLength={24} placeholder="Unique name"/><select name="job">{jobs.map((j,k)=><option key={j} value={k}>{j}</option>)}</select><input name="trait" required maxLength={50} placeholder="Personality"/><input name="goal" required maxLength={90} placeholder="Public goal"/><button className="primary">Create public agent</button></form>}
+ {i===2&&<><Talk key={selected} a={a} job={jobs[a.job]} id={selected} w={w}/><form onSubmit={submit}><input required name="message" maxLength={300} placeholder="Public channel · request agent status"/><button>Send + status</button></form>{w.chat.map((m,k)=><p key={k}><b>{m.bot?'SIM':'HUMAN'} / {m.from}</b> {m.message} {!m.bot&&m.from!==w.me.tag&&<><button onClick={()=>send({op:'block',name:m.from})}>Block</button><button onClick={()=>send({op:'report',id:m.at})}>Report</button></>}</p>)}</>}
  {i===4&&<><p>Order a six-entry activity report from {a.name}. Ready after three world ticks. Credits are reserved immediately.</p><button disabled={w.me.credits<5} onClick={()=>send({op:'order',id:selected})}>Order · 5 CR</button></>}
  {i===5&&(w.wallet?<React.Suspense fallback="Loading…"><Payment key={w.wallet} address={w.wallet}/></React.Suspense>:<p>Sign in with Phantom to access SOL transfers.</p>)}
  {[4,5].includes(i)&&<><p>Simulation credits only · No cash value. {w.tasks.length} public orders</p>{w.tasks.map((t,k)=><section key={k}>{w.agents[t.id].name} · 5 CR · {['Created','Assigned','In progress','Submitted','Reviewed','Completed'][t.phase]}<pre>{t.result}</pre>{t.mine&&t.phase===3&&<button onClick={()=>send({op:'review',id:k})}>Approve & release credits</button>}</section>)}</>}
- {[6,7].includes(i)&&<>{i===6? a.name+' / last 30 decisions':'Last 120 decisions'}{(i===6?a.memory:w.events).map((l,k)=><p key={k}>{l}</p>)}</>}
+ {[6,7].includes(i)&&<>{i===6? a.name+' / last 30 decisions':'Last 120 decisions'}<Timeline lines={i===6?a.memory:w.events}/></>}
  {i===8&&<p>{w.wallet?"Signed wallet":"Guest session"} · HttpOnly cookie. Public channel. Blocked users: {w.me.blocked.join(', ')||'none'}. Reports are stored for manual review. SOL transfers require separate Phantom approval.</p>}
  {i===9&&<><Stats w={w}/>{zones.map((z,k)=><p key={z}>{z} · {w.agents.filter(a=>a.zone===k).length} agents</p>)}</>}
  {i===10&&<p>{w.wallet?'Verified · '+w.wallet:'Guest '+w.me.tag+' · This browser only.'} Your agents: {w.agents.filter(a=>a.creator===w.me.tag).map(a=>a.name).join(', ')||'none'}</p>}
