@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS genesis (id integer primary key, state jsonb not null);

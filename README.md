@@ -1,0 +1,5 @@
+# Agentopia Genesis
+Node 22. Copy .env.example to .env and export DATABASE_URL (Neon with TLS). npm install, npm test, npm run build, npm start. Schema initializes on startup. Render Node service with health check /health. No Actions.
+Edit src/config/project.ts mint, ticker and x, then rebuild. Buy links require a verified mainnet mint. No custody or transfers.
+POST /state with JSON {}, X-World: genesis and session cookie reads public simulation. op: create, order, review, say, block or report. GET /mint checks the configured token.
+Prototype: deterministic minute ticks, recent 24h catch-up, 30 memories per agent, 120 events, public status chat and report orders. Guests identified by cookie, renewed guest credits possible, no monetary value. One JSONB snapshot locked per request, max 100 agents and 1000 orders. No private data in chat. Not designed for high concurrency. No live LLM, escrow, signed login or automated moderation.
