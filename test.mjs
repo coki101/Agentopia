@@ -41,3 +41,11 @@ test('Ed25519 binds account and exact challenge',()=>{
  assert.ok(!check(pk,sig,'nonce2'))
  assert.ok(!check(pk.subarray(1),sig,'nonce1'))
 })
+test('plans run once and cannot bypass exhaustion',()=>{
+ const w=genesis(0),a=w.agents[0]
+ a.nextAction='rest';advance(w,1)
+ assert.equal(a.energy,100);assert.equal(a.nextAction,undefined)
+ a.energy=5;a.nextAction='work';advance(w,2)
+ assert.equal(a.energy,100);assert.equal(a.xp,0)
+ advance(w,3);assert.equal(a.xp,1)
+})

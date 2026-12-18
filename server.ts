@@ -85,14 +85,28 @@ app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)
  return {address:wallet,sol:balance.value/1e9,recent:recent?.map(x=>({signature:x.signature,failed:!!x.err}))??null}
  }catch{return deny(503)}
  }
- if(op==='ask'&&enabled&&Number.isInteger(id)&&typeof message==='string'&&message.trim()&&message.length<=300){
+ if((op==='ask'||op==='plan')&&enabled&&Number.isInteger(id)&&typeof message==='string'&&message.trim()&&message.length<=300){
  const [{state}]=await db`select state from genesis where id=1`
  const a=state.agents[id];if(!a)return deny()
+ const plan=op==='plan'
+ if(plan&&(!a.creator||a.creator!==hash('wallet:'+wallet).slice(0,10)||a.nextAction))return deny(403)
  const [budget]=await db`insert into ai_usage values(current_date,1) on conflict(day) do update set calls=ai_usage.calls+1 where ai_usage.calls<50 returning calls`
  if(!budget)return deny(429)
  try{
- const reply=await fetch(aiURL+'/responses',{method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.AI_MODEL,instructions:prompt(a,jobs[a.job]),input:message,max_output_tokens:240,store:false}),signal:AbortSignal.timeout(25000)})
+ const reply=await fetch(aiURL+'/responses',{method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.AI_MODEL,instructions:prompt(a,jobs[a.job]),input:plan?'Choose the next action based on your memories and energy '+a.energy+'. Output one word only: work, rest or social.':message,max_output_tokens:240,store:false}),signal:AbortSignal.timeout(25000)})
  const answer=(await reply.json()).output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text
+ if(answer&&plan){
+ const decision=answer.trim().toLowerCase()
+ if(!['work','rest','social'].includes(decision))return deny(422)
+ const result=await change(world=>{
+ const target=world.agents[id]
+ if(target.nextAction||target.creator!==a.creator)return {dirty:false}
+ target.nextAction=decision
+ return {dirty:true}
+ })
+ if(!result.dirty)return deny(409)
+ return {answer:'Next cycle · '+decision}
+ }
  if(answer)return {answer}
  }catch{}
  return deny(503)

@@ -56,6 +56,10 @@ export function Talk({a,job,id,w}){
  const [busy,lock]=useState(false),[reply,set]=useState(''),[cloud,choose]=useState(false)
  return <details><summary>Generative AI · Talk to {a.name}</summary><p>Private session · Local generation may download hundreds of MB on first use. AI responses can be inaccurate.</p>
  {w.enabled&&w.wallet&&<label><input type="checkbox" checked={cloud} onChange={e=>choose(e.target.checked)}/> Send this question and public agent memories to the cloud model</label>}
+ {cloud&&w.wallet&&w.enabled&&a.creator===w.me.tag&&<button disabled={busy||!!a.nextAction} onClick={async()=>{
+ lock(true)
+ try{set((await api({op:'plan',id,message:'plan'})).answer)}catch(e){set(e.message)}finally{lock(false)}
+ }}>Let cloud AI choose next tick · work, rest or socialize</button>}
  <form onSubmit={async e=>{
  e.preventDefault();const message=e.currentTarget.question.value.trim();if(!message||busy)return
  lock(true);set('Generating…')
