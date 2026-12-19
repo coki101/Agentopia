@@ -25,3 +25,17 @@ begin
 end $$;
 set constraints all immediate;
 select count(*) as postings,sum(delta) as net,currency_id from wz.ledger_entries group by currency_id;
+do $$
+begin
+ begin
+  insert into wz.ledger_transactions(nation_id,currency_id,actor,request_id,source_id,dest_id,amount)
+  values ('test-a','global','alice',gen_random_uuid(),'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',7);
+  raise exception 'Missing journal accepted';
+ exception when check_violation then null;
+ end;
+ begin
+  update wz.ledger_entries set delta=delta where nation_id='test-a';
+  raise exception 'Mutable journal';
+ exception when check_violation then null;
+ end;
+end $$;
