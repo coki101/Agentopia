@@ -13,25 +13,25 @@ export default function Payment({address}){
  const guard=useRef(false)
  const [mode,tab]=useState('Send'),[balance,update]=useState(null),[confirmed,finish]=useState(false),[uncertain,hold]=useState(false)
  const key='sol-receipt-'+address
- const refresh=async()=>{const value=await rpc('getBalance',address,{commitment:'confirmed'});if(Number.isSafeInteger(value))update(sol(value))}
+ const refresh=React.useCallback(async()=>{const value=await rpc('getBalance',address,{commitment:'confirmed'});if(Number.isSafeInteger(value))update(sol(value))},[address])
  useEffect(()=>{
  refresh().catch(()=>msg('Balance unavailable · refresh to retry'))
  const saved=sessionStorage.getItem(key)
  if(saved==='pending')hold(true)
  else if(saved&&/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(saved))receipt(saved)
- },[address])
- async function status(){
+ },[refresh,key])
+ const status=React.useCallback(async()=>{
  const [s]=await rpc('getSignatureStatuses',[signature],{searchTransactionHistory:true})
  const done=s&&['finalized','confirmed'].includes(s.confirmationStatus)
  msg(!s?'Pending or unknown':s.err?'Transaction failed':s.confirmationStatus)
  if(done){finish(true);refresh().catch(()=>{})}
- }
+ },[refresh,signature])
  useEffect(()=>{
  if(!signature||confirmed)return
  let n=0
  const timer=setInterval(()=>{if(++n>=5)clearInterval(timer);status().catch(()=>msg('Status unavailable · check Explorer'))},7000)
  return ()=>clearInterval(timer)
- },[signature,confirmed])
+ },[signature,confirmed,status])
  async function run(fn){
  if(guard.current)return
  guard.current=true;lock(true);msg('')

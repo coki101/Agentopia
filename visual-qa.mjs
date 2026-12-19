@@ -27,13 +27,19 @@ service.get('/app',(_,r)=>r.sendFile('index.html'))
 browser=await puppeteer.launch({args:[...chromium.args,'--enable-unsafe-swiftshader'],executablePath:await chromium.executablePath(),headless:true,protocolTimeout:220000})
 const p=await browser.newPage()
 p.setDefaultTimeout(90000)
-await p.evaluateOnNewDocument(()=>{localStorage.quality='BALANCED'})
+await p.evaluateOnNewDocument(()=>{localStorage.quality ||= 'BALANCED'})
 const now=Math.floor(Date.now()/60000)
 const w=genesis(now-7);advance(w,now)
 p.on('pageerror',e=>{errors.push(e.message);console.log('Page error',e.message)})
 p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))})
 p.on('requestfailed',r=>console.log('request failed',r.url(),r.failure()?.errorText))
-service.post('/state',async()=>({...w,me:{tag:'QA',credits:30,blocked:[]}}))
+let testAccount=null
+service.post('/access',async req=>{
+ const {method}=req.body
+ const value={getBalance:2000000000,getLatestBlockhash:{blockhash:'11111111111111111111111111111111'},getFeeForMessage:5000,simulateTransaction:{err:null},getAccountInfo:{executable:false,owner:'11111111111111111111111111111111',data:['','base64']}}[method]
+ return {data:{value}}
+})
+service.post('/state',async()=>({...w,wallet:testAccount,me:{tag:'QA',credits:30,blocked:[]}}))
 await service.listen({host:'127.0.0.1',port:4317})
 const lint=spawnSync('node_modules/.bin/biome',['lint','src','--reporter=json','--max-diagnostics=200'],{encoding:'utf8',maxBuffer:8000000})
 try{const diagnostics=JSON.parse(lint.stdout).diagnostics.filter(d=>d.severity==='error')
@@ -47,7 +53,7 @@ for(const path of ['/','/app']){
  await p.waitForSelector(path==='/'?'footer':'.world',{timeout:200000})
  console.log('Mounted',path)
  if(path==='/app'){
- await p.click('.lenses button:first-child')
+ await p.waitForSelector('.lenses button:first-child');await p.click('.lenses button:first-child')
  await p.waitForSelector('.panorama img')
  await p.evaluate(()=>document.querySelector('.panorama img').decode())
  }
@@ -78,6 +84,29 @@ console.log('Navigation completed')
 await p.goto('http://127.0.0.1:4317/app#5')
 await p.waitForSelector('.pay')
 await p.screenshot({path:out+'/economy.jpg',type:'jpeg',quality:92})
+// Browser-only test doubles, no signature and no network submission.
+const {Keypair}=await import('@solana/web3.js')
+testAccount=Keypair.generate().publicKey.toString()
+await p.reload()
+await p.waitForSelector('.pay input[name=recipient]')
+await p.evaluate(address=>{
+ window.phantom={solana:{isPhantom:true,publicKey:address,signAndSendTransaction:async()=>{throw Object.assign(Error('rejected'),{code:4001})}}}
+},testAccount)
+await p.click('.pay button[aria-pressed]:nth-child(2)')
+await p.waitForSelector('.pay .receive svg')
+await p.click('.pay button[aria-pressed]:nth-child(1)')
+const recipient=Keypair.generate().publicKey.toString()
+for(const reason of ['Rejected by user','Submission uncertain']){
+ await p.type('.pay input[name=recipient]',recipient)
+ await p.type('.pay input[name=amount]','0.001')
+ await p.click('.pay button[type=submit]')
+ await p.waitForFunction(()=>document.querySelector('.pay').innerText.includes('Total 0.001005000'),{timeout:12000}).catch(async()=>{throw Error('Review failed '+await p.$eval('.pay [role=status]',e=>e.textContent))})
+ await p.evaluate(()=>Array.from(document.querySelectorAll('.pay button')).find(b=>b.textContent.includes('approve')).click())
+ await p.waitForFunction(reason=>document.querySelector('.pay').innerText.includes(reason),{timeout:10000},reason)
+ await p.evaluate(()=>{window.phantom.solana.signAndSendTransaction=async()=>{throw Error('offline')}})
+}
+console.log('Wallet QA passed: receive QR, fee, reject and unknown')
+testAccount=null
 await p.evaluate(()=>{localStorage.quality='HIGH'})
 await p.setViewport({width:1152,height:720})
 await p.goto('http://127.0.0.1:4317/app')
