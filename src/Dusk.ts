@@ -10,10 +10,12 @@ export function dusk(renderer,scene,camera,high,resources){
  if(closed){map.dispose();return}
  map.colorSpace=T.SRGBColorSpace
  map.mapping=T.EquirectangularReflectionMapping
- scene.background=map
+ const skyline=new T.Mesh(new T.SphereGeometry(195,96,56),new T.MeshBasicMaterial({map,side:T.BackSide,fog:false,toneMapped:false}))
+ skyline.scale.set(1,.34,1);skyline.rotation.y=-.5
+ scene.add(skyline)
  scene.environment=map
- scene.environmentIntensity=.82
- scene.backgroundRotation.y=.5
+ scene.environmentIntensity=1.05
+ 
  scene.environmentRotation.y=.5
  })
  resources.add(tex)

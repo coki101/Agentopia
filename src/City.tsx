@@ -25,13 +25,13 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  let env:T.WebGLRenderTarget
  if(high&&avatar){const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();env=pm.fromScene(room,.05)
  scene.environment=env.texture;scene.environmentIntensity=.29;room.dispose();pm.dispose()}
- scene.background=new T.Color(avatar?0x101c27:sky);scene.fog=new T.FogExp2(sky,.013)
+ scene.background=new T.Color(avatar?0x101c27:sky);scene.fog=new T.FogExp2(sky,.009)
  const sun=new T.DirectionalLight(0xffdec1,2.1);sun.position.set(-23,32,14);sun.castShadow=high
  Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.1,far:110});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(quality==='ULTRA'?2048:1024);sun.shadow.normalBias=.035
  scene.add(sun,new T.HemisphereLight(0x8db4ff,0x684d49,.62))
  const orbit=new OrbitControls(camera,canvas)
  orbit.maxPolarAngle=1.535;orbit.minDistance=avatar?1.2:1.9;orbit.maxDistance=avatar?5:95;orbit.enableDamping=true
- const home=new V(-2,10.8,31),look=new V(1,8.35,-3)
+ const home=new V(-3,15.2,42),look=new V(0,7.85,0)
  camera.position.copy(avatar?new V(.85,1.27,2.97):home);orbit.target.copy(avatar?new V(0,.92,0):look)
  let seed=94;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647}
  const resources=new Set<{dispose:()=>void}>(),marks=[],pickables=[],people=[],shuttles=[],rings=[]
@@ -106,7 +106,23 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const u=j/83,r=9*(1-u)**5+2.7*(1-u)+.42,angle=k*Math.PI*.4+3.6*u
  return new V(Math.sin(angle)*r,u*(h-k*.45),Math.cos(angle)*r)
  })
- const rib=tube(group,points,.38,white);rib.scale.y=1
+ // Tapered porcelain fins with channels of illuminated brass.
+ const vertices=[],faces=[]
+ for(let j=0;j<points.length;j++){
+ const p=points[j],u=j/83
+ const width=.08+1.25*Math.pow(1-u,1.35)
+ const tangent=new V(p.z,0,-p.x).normalize()
+ for(const side of [-1,0,1]){
+ const v=p.clone().addScaledVector(tangent,width*side)
+ if(!side)v.addScaledVector(new V(p.x,0,p.z).normalize(),width*.29)
+ vertices.push(v.x,v.y,v.z)
+ }
+ if(j)for(let l=0;l<2;l++){const n=j*3+l;faces.push(n-3,n-2,n,n,n-2,n+1)}
+ }
+ const fin=new T.BufferGeometry()
+ fin.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ fin.setIndex(faces);fin.computeVertexNormals();put(group,fin,white)
+ tube(group,points,.16,brass)
  tube(group,points.map(p=>new V(p.x*1.065,p.y,p.z*1.065)),.086,light)
  put(group,shell([[h-3-k*.45,.67],[h+.65-k*.45,.018]],16),brass,points.at(-1).x,0,points.at(-1).z)
  }
@@ -124,6 +140,16 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const deck=put(group,shell([[0,radius],[.17,radius*1.04],[top-base-.22,radius*.98],[top-base,radius]],i===2?8:48,.12,i===8?.23:.035),i===2?glaze:shops,0,base)
  deck.scale.z=i===7?2.45:i===8?.72:1;deck.rotation.y=i===7?1.25:j*.24
  const rim=ring(deck,radius,top-base,white,.2);ring(deck,radius+.18,top-base,j%2?blue:light,.037)
+ if(i!==7){
+ const posts=new T.InstancedMesh(new T.CylinderGeometry(.026,.046,top-base,5),brass,48)
+ const mount=new T.Object3D()
+ for(let n=0;n<48;n++){
+ const a=n*Math.PI/24
+ mount.position.set(radius*1.04*Math.sin(a),(top-base)/2,radius*1.04*Math.cos(a))
+ mount.updateMatrix();posts.setMatrixAt(n,mount.matrix)
+ }
+ deck.add(posts)
+ }
  if(i===5)ring(deck,radius+.08,.18,metal(0x366746),.24)
  }
  if(i===2||i===10){
@@ -215,14 +241,14 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const fps=1000*frame/(ms-sample)
  el.dataset.fps=fps.toFixed(2)
  if(quality!=='ULTRA'){
- const scale=fps<18?Math.max(.5,adaptive*.75):fps>=(high?48:28)?Math.min(1,adaptive+.075):adaptive
+ const scale=fps<18?Math.max(high?.8:.7,adaptive*.82):fps>=(high?48:28)?Math.min(1,adaptive+.075):adaptive
  if(adaptive!==scale){adaptive=scale;resize()}
  }
  frame=0;sample=ms
  }
  shuttles.forEach((car,i)=>{if(car.userData.air){const angle=t*.17+i*1.6;car.position.set(26*Math.cos(angle),11+2*i+Math.cos(angle*3),17*Math.sin(angle));car.rotation.y=-angle;return}
  const a=t*.22-(i-4)*.108;car.position.set(28*Math.sin(a),3.97,19*Math.cos(a)+1);car.rotation.y=Math.atan2(19*Math.sin(a),28*Math.cos(a))})
- sun.intensity=.77+.28*Math.cos(t*.015)
+ sun.intensity=1.44+.28*Math.cos(t*.015)
 rings.forEach(o=>{o.rotation.y+=live.current.paused?0:.002})
  live.current.agents.forEach((a,i)=>{
  if(!people[i]){const p=resident(a.color,avatar);people.push(p);scene.add(p.root);pickables.push(p.root);p.root.userData.agent=i}
