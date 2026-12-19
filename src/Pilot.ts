@@ -18,6 +18,12 @@ function aircraft(car:boolean){
  part(shell([[0,.8,1.55],[.29,.71,1.05,.12],[.44,.58,.67,.2],[.5,.04,.05,.22]],32),glass,0,.19,0)
  box(1.02,.08,1.12,alloy,0,.64,.19)
  box(1.76,.18,.16,dark,0,0,1.94);box(1.65,.055,.17,tail,0,.04,1.97)
+ for(let j=-4;j<=4;j++)box(.043,.16,.34,gold,j*.118,-.21,1.81)
+ for(const side of [-1,1]){
+ box(.07,.058,1.27,gold,side*.44,.65,.16)
+ box(.085,.15,1.16,dark,side*1.07,.02,.03)
+ box(.03,.036,1.05,neon,side*1.12,.02,.03)
+ }
  box(1.7,.06,.37,dark,0,.48,1.63)
  for(const x of [-1,1]){
  box(.09,.48,.12,gold,x*.56,.27,1.6)
@@ -30,6 +36,15 @@ function aircraft(car:boolean){
  }else{
  box(.63,.31,.89,alloy,0,0,0);box(.57,.18,.76,dark,0,-.16,0)
  part(new T.SphereGeometry(.15,20,12),glass,0,-.23,-.33)
+ box(.42,.075,.65,dark,0,.17,.01)
+ box(.16,.085,.52,gold,0,.18,.01)
+ for(const x of [-1,1]){
+ box(.04,.08,.54,neon,x*.304,0,0)
+ box(.045,.31,.045,dark,x*.2,.21,.25)
+ box(.05,.04,.05,neon,x*.2,.36,.25)
+ box(.055,.32,.053,alloy,x*.23,-.27,.14)
+ box(.068,.056,.49,dark,x*.23,-.42,.09)
+ }
  box(.44,.053,.08,neon,0,0,.442)
  }
  for(const x of [-1,1])for(const z of [-1,1]){
@@ -88,8 +103,8 @@ export function pilot(scene,camera,canvas,keys,output,plots,heights,obstacles,ex
  body.rotation.set(foot?0:speed*.009-lift*.025,foot?Math.PI-yaw:-yaw,foot?0:-turn*.25,'YXZ')
  model.pose(foot?travel*1.8:clock,Math.abs(speed)>.1)
  const dir=new T.Vector3(Math.sin(yaw),0,-Math.cos(yaw))
- const focus=body.position.clone();focus.y+=foot?1.24:.2
- const range=foot?3.5:car?7.4:4.7
+ const focus=body.position.clone();focus.y+=foot?1.03:.2
+ const range=foot?4.6:car?8.7:5.7
  const angle=(foot?.24:car?.3:.41)-tilt
  const eye=focus.clone().addScaledVector(dir,-range*Math.cos(angle))
  eye.y=Math.max(.65,focus.y+range*Math.sin(angle))

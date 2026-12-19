@@ -80,11 +80,18 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  }
  const glass=curtain(14,true),glaze=curtain(19,false),shops=curtain(3,true)
  const pavement=paint(512,512,c=>{
- c.fillStyle='#25364b';c.fillRect(0,0,512,512)
- for(let i=0;i<8;i++)for(let j=0;j<8;j++){c.fillStyle='rgba(98,126,150,'+rnd()*.22+')';c.fillRect(i*64,j*64,63,63)}
+ c.fillStyle='#081526';c.fillRect(0,0,512,512)
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+ const x=i*64,y=j*64
+ c.fillStyle=['#455469','#253848','#37475a','#596577'][(j*43+i*7+i*j)%4]
+ c.fillRect(x+1,y+1,62,62)
+ c.strokeStyle='#b4cde643';c.strokeRect(x+2,y+2,59,59)
+ for(const a of [5,57])for(const b of [5,57]){c.fillStyle='#101922';c.fillRect(x+a,y+b,2,2)}
+ if(i===2||j===4){c.fillStyle='#0b1924';c.fillRect(x,y+24,64,16);c.fillStyle='#8fa0a8';for(let n=0;n<16;n++)c.fillRect(x+4*n,y+26,1,12)}
+ }
  })
  pavement.wrapS=pavement.wrapT=T.RepeatWrapping;pavement.repeat.set(16,16)
- const ground=put(scene,new T.PlaneGeometry(210,210),new T.MeshStandardMaterial({map:pavement,metalness:.46,roughness:.33,bumpMap:pavement,bumpScale:.035}));ground.rotation.x=-Math.PI/2
+ const ground=put(scene,new T.PlaneGeometry(210,210),new T.MeshStandardMaterial({map:pavement,metalness:.19,roughness:.52,bumpMap:pavement,bumpScale:.035}));ground.rotation.x=-Math.PI/2
  if(high){
  const size=quality==='ULTRA'?1024:512
  const wet=new Reflector(new T.PlaneGeometry(72,72),{clipBias:.003,textureWidth:size,textureHeight:size,color:0x98b3ca,multisample:0})
@@ -94,6 +101,17 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  mat.fragmentShader=mat.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a = 0.21;\n#include <tonemapping_fragment>')
  scene.add(wet);resources.add(wet.getRenderTarget())
  }
+ // Window-lit mid-rise blocks outside the pedestrian district.
+ const blocks=new T.InstancedMesh(new T.BoxGeometry(1,1,1),shops,420)
+ const transform=new T.Object3D()
+ for(let n=0;n<420;n++){
+ const a=n*2.39996,r=42+(n%13)*3.95,h=1.6+((n*17)%19)*.36
+ transform.position.set(Math.sin(a)*r,h/2,Math.cos(a)*r)
+ transform.rotation.y=a
+ transform.scale.set(3.2+n%3,h,3.8)
+ transform.updateMatrix();blocks.setMatrixAt(n,transform.matrix)
+ }
+ scene.add(blocks)
  // The skyline sits outside the playable ring.
  for(let i=0;i<46;i++){
  const a=i*2.4,r=43+rnd()*35,h=5+rnd()**2*15,w=1.2+rnd()*2.2
@@ -293,7 +311,7 @@ rings.forEach(o=>{o.rotation.y+=live.current.paused?0:.002})
  <output ref={output} aria-live="off"/>
  <small>W/S move · A/D steer · Drag to look · Shift boost · Space brake {mode!=='Walk'&&'· E/Q altitude'}</small>
  <button type="button" className="leave" onClick={()=>command.current('Orbit')}>Exit ×</button>
- <div className="pad">{[['KeyA','↶','Left'],['KeyW','▲','Forward'],['KeyD','↷','Right'],['Space','■','Brake'],['KeyS','▼','Reverse'],['Shift','»','Boost'],...(mode==='Walk'?[]:[['KeyE','＋','Ascend'],['KeyQ','−','Descend']])].map(([key,label,desc])=><button type="button" aria-label={desc} key={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.current.add(key)}} onLostPointerCapture={()=>keys.current.delete(key)} onPointerUp={()=>keys.current.delete(key)} onPointerCancel={()=>keys.current.delete(key)}>{label}</button>)}</div></div>}
+ <div className="pad">{[['KeyA','↶','Left'],['KeyW','▲','Forward'],['KeyD','↷','Right'],['Space','■','Brake'],['KeyS','▼','Reverse'],['Shift','»','Boost'],...(mode==='Walk'?[]:[['KeyE','+','Ascend'],['KeyQ','−','Descend']])].map(([key,label,desc])=><button type="button" aria-label={desc} key={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.current.add(key)}} onLostPointerCapture={()=>keys.current.delete(key)} onPointerUp={()=>keys.current.delete(key)} onPointerCancel={()=>keys.current.delete(key)}>{label}</button>)}</div></div>}
  {mode==='Vista'&&<div className="panorama">
  <img src="/genesis-vista.png" alt="Illustrated overview of Genesis at dusk" onError={()=>choose('Orbit')}/>
  {[[0,67,26],[2,18,31],[3,15,62],[4,56,70],[5,87,35],[6,84,54],[7,33,49],[8,39,36]].map(([i,x,y])=><button type="button" className="pin" key={i} style={{left:x+'%',top:y+'%'}} onClick={()=>onPick(i)}>{sites[i]}</button>)}
