@@ -12,6 +12,12 @@ const report=[],errors=[]
 try{console.log('MAINNET QA',JSON.stringify(await probe(rpc)))}catch(e){console.log('MAINNET QA failure',e.message)}
 const audit=spawnSync('npm',['audit','--json'],{encoding:'utf8'})
 try{console.log('Audit packages',Object.entries(JSON.parse(audit.stdout).vulnerabilities).map(([k,v])=>[k,v.severity,v.range].join(':')).join(' '))}catch{}
+try{
+ const {startMind,planFor,recall}=await import('./mind.mjs')
+ await startMind()
+ const demo=genesis(0);advance(demo,4)
+ console.log('MiniLM QA',await planFor(demo.agents[0]),await recall(demo.agents[0],'What is your job?'))
+}catch(e){console.log('MiniLM failure',e.message.slice(0,200))}
 let browser
 try{
 const service=Fastify()

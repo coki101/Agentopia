@@ -29,7 +29,8 @@ export function advance(w,now){
  }else{action=actions[a.job];a.energy-=12;a.xp++;if((t+i)%3===0)a.zone=(a.zone+1)%6}
  const actual=before<20?'rest':plan
  learn(a,before,actual,Object.keys(a.friends).length>contacts)
- action='['+(remote?'LLM':'Adaptive')+' · '+actual+'] '+action
+ action='['+(remote?(a.nextSource||'LLM'):'Adaptive')+' · '+actual+'] '+action
+ delete a.nextSource
  let line=new Date(t*60000).toISOString().slice(5,16)+' UTC · '+a.name+' '+action+' · '+zones[a.zone]
  a.memory=[line,...a.memory.slice(0,29)]
  w.events.unshift(line)

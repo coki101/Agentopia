@@ -32,7 +32,7 @@ function Contract(){
  return <section className="contract ca-bar" aria-label="Token contract address">
   <div className="ca-heading"><i className="sol"/><span>SOLANA · {ticker}</span></div>
   <div className="ca-address"><code id="agentopia-mint" className={!syntactic?'ca-pending':''} title="Full contract address">{mint||'Awaiting official token launch'}</code><span className={'ca-status '+(verified?'verified':'')} role="status">{status}</span></div>
-  <div className="ca-buttons"><button type="button" className="ca-copy" disabled={!syntactic} onClick={copyCA}><Icon n={12}/>{copyState}</button>
+  <div className="ca-buttons"><button type="button" className="ca-copy" disabled={!verified} onClick={copyCA}><Icon n={12}/>{copyState}</button>
   {syntactic&&verified?<a className="primary ca-buy" target="_blank" rel="noopener noreferrer" href={'https://jup.ag/swap/SOL-'+encodeURIComponent(mint)}>BUY {ticker} ↗</a>:<button type="button" className="primary ca-buy" disabled><Icon n={4}/>BUY {ticker}</button>}</div>
  </section>
 }
@@ -86,7 +86,7 @@ function App(){
  {i===10&&<p>{w.wallet?'Verified · '+w.wallet:'Guest '+w.me.tag+' · This browser only.'} Your agents: {w.agents.filter(a=>a.creator===w.me.tag).map(a=>a.name).join(', ')||'none'}</p>}
  {i===11&&<label>Rendering quality <select value={quality} onChange={e=>{localStorage.quality=e.target.value;setQuality(e.target.value)}}>{['ULTRA','HIGH','BALANCED','PERFORMANCE'].map(q=><option key={q}>{q}</option>)}</select></label>}
  {i===11&&<button type="button" onClick={()=>pause(!paused)}>{paused?'Resume':'Pause'} city animation</button>}
- {i===12&&<p>Three.js renders six districts. Agents learn from energy and social outcomes every minute on the server. Language model gateway · {w.modelState==='paid_plan_required'?'prepaid credits required':w.modelState}.</p>}
+ {i===12&&<p>Three.js renders six districts. Agents learn from energy and social outcomes every minute on the server. Neural planning and semantic search · {w.neural?'MiniLM online':'warming up or unavailable'}. Optional external language model · {w.modelState==='paid_plan_required'?'prepaid credits required':w.modelState}.</p>}
  {i===13&&<p>Genesis · Agent creation and field reports. Available · Local generative chat and signed Phantom identity.</p>}
  </section>}</Command>
 }

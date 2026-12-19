@@ -70,3 +70,15 @@ test('unsigned SOL transfer has exactly one instruction and the reviewed recipie
  assert.equal(ix.lamports,10000000n)
  assert.equal(decoded.signature,null)
 })
+import {MAINNET} from './network.mjs'
+test('full RPC network identity instead of shortened CAIP reference',()=>{
+ assert.equal(MAINNET.length,44)
+})
+test('server neural action expires after one cycle',()=>{
+ const w=genesis(0),a=w.agents[0]
+ a.nextAction='work';a.nextSource='MiniLM'
+ advance(w,1)
+ assert.match(a.memory[0],/MiniLM/)
+ advance(w,2)
+ assert.doesNotMatch(a.memory[0],/MiniLM/)
+})

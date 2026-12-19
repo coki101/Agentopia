@@ -68,6 +68,13 @@ export function Talk({a,job,id,w}){
  lock(true)
  try{set((await api({op:'plan',id,message:'plan'})).answer)}catch(e){set(e.message)}finally{lock(false)}
  }}>Let cloud AI choose next tick · work, rest or socialize</button>}
+ {w.neural&&<form onSubmit={async e=>{
+ e.preventDefault()
+ const message=e.currentTarget.queryText.value.trim()
+ if(!message||busy)return
+ lock(true)
+ try{set('MiniLM · '+(await api({op:'recall',id,message})).answer)}catch(e){set(e.message)}finally{lock(false)}
+ }}><p>Cloud memory search · MiniLM on this server · English · no downloads</p><input required name="queryText" maxLength={300} placeholder="What have you been working on?"/><button disabled={busy} type="submit">Search memories</button></form>}
  <form onSubmit={async e=>{
  e.preventDefault();const message=e.currentTarget.question.value.trim();if(!message||busy)return
  lock(true);set('Generating…')

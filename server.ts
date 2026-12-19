@@ -46,10 +46,12 @@ async function account(req){
  const [row]=await db`select address from access_tokens where digest=${session(req)} and challenge is null and expires>now()`
  return row?.address
 }
-const secret=process.env.OPENAI_API_KEY||process.env.NEON_AI_GATEWAY_TOKEN
+import {startMind,ready,planFor,recall} from './mind.mjs'
+const paid=process.env.ALLOW_PAID_AI==='true'
+const secret=paid&&(process.env.OPENAI_API_KEY||process.env.NEON_AI_GATEWAY_TOKEN)
 const aiURL=process.env.OPENAI_API_KEY?'https://api.openai.com/v1':process.env.NEON_AI_GATEWAY_BASE_URL+'/openai/v1'
 let model=process.env.AI_MODEL
-let enabled=!!(secret&&model&&process.env.OPENAI_API_KEY)
+let enabled=!!(paid&&secret&&model&&process.env.OPENAI_API_KEY)
 const gateway=process.env.NEON_AI_GATEWAY_BASE_URL
 let modelState=enabled?'checking':'unconfigured'
 async function checkModels(){
@@ -76,6 +78,28 @@ async function generate(instructions,input,max){
  const result=await resp.json()
  return (unified?result.choices?.[0]?.message?.content:result.output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text)||''
 }
+let running=false
+async function neuralCycle(){
+ if(running)return
+ running=true
+ try{
+ await startMind()
+ const [{state}]=await db`select state from genesis where id=1`
+ const index=minute()%state.agents.length
+ const decision=await planFor(state.agents[index])
+ await change(w=>{
+ const agent=w.agents[index]
+ if(!agent||agent.nextAction)return {dirty:false}
+ agent.nextAction=decision
+ agent.nextSource='MiniLM'
+ return {dirty:true}
+ })
+ console.log('MiniLM plan',index,decision)
+ }finally{running=false}
+}
+const runMind=()=>neuralCycle().catch(()=>console.warn('Neural planner unavailable'))
+runMind();setInterval(runMind,60000).unref()
+app.get('/intelligence',async()=>({neural:ready(),provider:enabled,paidAllowed:paid}))
 async function schedule(){
  await checkModels()
  if(!enabled)return
@@ -96,6 +120,12 @@ app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)
  if(req.headers.origin!==origin||req.headers['x-world']!=='genesis')return res.code(403).send({})
  const {op,address,signature,id,message}=req.body as any
  const deny=(code=400)=>res.code(code).send({error:'Request unavailable'})
+ if(op==='recall'){
+ if(!ready()||!Number.isInteger(id)||typeof message!=='string'||!message.trim()||message.length>300)return deny()
+ const [{state}]=await db`select state from genesis where id=1`
+ if(!state.agents[id])return deny()
+ return {answer:await recall(state.agents[id],message)}
+ }
  if(op==='logout'){
  await db`delete from access_tokens where digest=${session(req)}`
  res.header('Set-Cookie',authCookie('',0));return {ok:true}
@@ -192,7 +222,7 @@ app.post('/state',async(req,res)=>{
  else throw Error()
  w.users[user]=me
  }
- return {wallet,modelState,enabled,dirty:!!op,me,tick:w.tick,agents:w.agents,events:w.events,chat:w.chat.filter(m=>!me.blocked.includes(m.from)),tasks:w.tasks.map(({owner,...t})=>({...t,mine:owner===user}))}
+ return {wallet,neural:ready(),modelState,enabled,dirty:!!op,me,tick:w.tick,agents:w.agents,events:w.events,chat:w.chat.filter(m=>!me.blocked.includes(m.from)),tasks:w.tasks.map(({owner,...t})=>({...t,mine:owner===user}))}
  })}catch(e){if(e.code)throw e;return res.code(400).send({error:'Action unavailable. Check name, balance or task status.'})}
 })
 await app.listen({port:Number(process.env.PORT||3000),host:'0.0.0.0'})
