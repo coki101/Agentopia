@@ -19,14 +19,11 @@ app.addHook('onSend',async(req,res,payload)=>{
 })
 for(const url of ['/','/app']) app.get(url,(_,r)=>r.sendFile('index.html'))
 app.get('/health',async()=>{await db`select 1`;return {ok:true}})
-async function rpc(method,params=[]){
- const r=await fetch(process.env.SOLANA_RPC||'https://api.mainnet-beta.solana.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(6000)})
- return (await r.json()).result
-}
+import {MAINNET,rpc} from './network.mjs'
 app.get('/mint',async()=>{
  try{
  if(bs58.decode(project.mint).length!==32)return false
- if(await rpc('getGenesisHash')!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp')return false
+ if(await rpc('getGenesisHash')!==MAINNET)return false
  const a=(await rpc('getAccountInfo',[project.mint,{encoding:'jsonParsed'}])).value
  return ['spl-token','spl-token-2022'].includes(a.data.program)&&a.data.parsed.type==='mint'&&a.data.parsed.info.isInitialized===true
  }catch{return false}
@@ -122,7 +119,7 @@ app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)
  if(!wallet)return deny(401)
  if(op==='network'){
  try{
- if(await rpc('getGenesisHash')!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp')return deny(503)
+ if(await rpc('getGenesisHash')!==MAINNET)return deny(503)
  const {method,params}=req.body as any
  if(!['getLatestBlockhash','getFeeForMessage','getBalance','getAccountInfo','getSignatureStatuses','simulateTransaction'].includes(method)||!Array.isArray(params)||JSON.stringify(params).length>1200)return deny()
  const data=await rpc(method,params)
@@ -132,7 +129,7 @@ app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)
  }
  if(op==='portfolio'){
  try{
- if(await rpc('getGenesisHash')!=='5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp')return deny(503)
+ if(await rpc('getGenesisHash')!==MAINNET)return deny(503)
  const [balance,recent]=await Promise.all([rpc('getBalance',[wallet]),rpc('getSignaturesForAddress',[wallet,{limit:5}])])
  if(!balance)return deny(503)
  return {address:wallet,sol:balance.value/1e9,recent:recent?.map(x=>({signature:x.signature,failed:!!x.err}))??null}

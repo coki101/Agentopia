@@ -1,3 +1,5 @@
+import {probe} from './probe.mjs'
+import {rpc} from './network.mjs'
 import Fastify from 'fastify'
 import {spawnSync} from 'node:child_process'
 import chromium from '@sparticuz/chromium'
@@ -7,6 +9,9 @@ import {genesis,advance} from './engine.mjs'
 const out='visual-report'
 mkdirSync(out,{recursive:true})
 const report=[],errors=[]
+try{console.log('MAINNET QA',JSON.stringify(await probe(rpc)))}catch(e){console.log('MAINNET QA failure',e.message)}
+const audit=spawnSync('npm',['audit','--json'],{encoding:'utf8'})
+try{console.log('Audit packages',Object.entries(JSON.parse(audit.stdout).vulnerabilities).map(([k,v])=>[k,v.severity,v.range].join(':')).join(' '))}catch{}
 let browser
 try{
 const service=Fastify()
