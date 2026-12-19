@@ -1,4 +1,5 @@
-import React,{useState,useRef} from 'react'
+import {QRCodeSVG} from 'qrcode.react'
+import React,{useState,useRef,useEffect} from 'react'
 import {Buffer} from 'buffer'
 import {lamports,sol} from '../amount.mjs'
 async function rpc(method,...params){
@@ -10,6 +11,27 @@ const base64=data=>Buffer.from(data).toString('base64')
 export default function Payment({address}){
  const [quote,set]=useState(null),[notice,msg]=useState(''),[busy,lock]=useState(false),[signature,receipt]=useState('')
  const guard=useRef(false)
+ const [mode,tab]=useState('Send'),[balance,update]=useState(null),[confirmed,finish]=useState(false),[uncertain,hold]=useState(false)
+ const key='sol-receipt-'+address
+ const refresh=async()=>{const value=await rpc('getBalance',address,{commitment:'confirmed'});if(Number.isSafeInteger(value))update(sol(value))}
+ useEffect(()=>{
+ refresh().catch(()=>msg('Balance unavailable · refresh to retry'))
+ const saved=sessionStorage.getItem(key)
+ if(saved==='pending')hold(true)
+ else if(saved&&/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(saved))receipt(saved)
+ },[address])
+ async function status(){
+ const [s]=await rpc('getSignatureStatuses',[signature],{searchTransactionHistory:true})
+ const done=s&&['finalized','confirmed'].includes(s.confirmationStatus)
+ msg(!s?'Pending or unknown':s.err?'Transaction failed':s.confirmationStatus)
+ if(done){finish(true);refresh().catch(()=>{})}
+ }
+ useEffect(()=>{
+ if(!signature||confirmed)return
+ let n=0
+ const timer=setInterval(()=>{if(++n>=5)clearInterval(timer);status().catch(()=>msg('Status unavailable · check Explorer'))},7000)
+ return ()=>clearInterval(timer)
+ },[signature,confirmed])
  async function run(fn){
  if(guard.current)return
  guard.current=true;lock(true);msg('')
@@ -41,16 +63,19 @@ export default function Payment({address}){
  const q=quote;set(null)
  if(Date.now()>q.until)throw Error('Quote expired. Review again.')
  const wallet=provider()
+ sessionStorage.setItem(key,'pending')
  try{
  const result=await wallet.signAndSendTransaction(q.tx)
- receipt(result.signature);msg('Submitted · check confirmation before making another transfer.')
- }catch(e){msg(e.code===4001?'Rejected by user':'Submission uncertain. Check Phantom history before retrying.')}
+ if(!result.signature)throw Error('Missing receipt')
+ sessionStorage.setItem(key,result.signature);receipt(result.signature);msg('Submitted · check confirmation before making another transfer.')
+ }catch(e){if(e.code===4001)sessionStorage.removeItem(key);else hold(true);msg(e.code===4001?'Rejected by user':'Submission uncertain. Check Phantom history before retrying.')}
  }
- return <section className="pay"><b>SOLANA MAINNET · REAL SOL</b><h3>Wallet transfer</h3>
- <p>Separate from simulation credits. Transfers are irreversible. Verify the full recipient in Phantom.</p>
- {signature?<><a href={'https://explorer.solana.com/tx/'+signature}>View receipt ↗ {signature}</a><button type="button" disabled={busy} onClick={()=>run(async()=>{
- const [s]=await rpc('getSignatureStatuses',[signature],{searchTransactionHistory:true})
- msg(!s?'Pending or unknown':s.err?'Failed':s.confirmationStatus)
- })}>Check status</button></>:quote?<><p>From {address}</p><p>To {quote.to}</p><p>Amount {sol(quote.amount)} SOL · Fee {sol(quote.fee)} SOL</p><h3>Total {sol(BigInt(quote.amount)+BigInt(quote.fee))} SOL</h3><button type="button" disabled={busy} onClick={()=>set(null)}>Cancel</button><button type="button" disabled={busy} onClick={()=>run(submit)}>Review and approve in Phantom</button></>:<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;run(()=>prepare(form))}}><input name="recipient" placeholder="Recipient wallet · full address" required maxLength={44} disabled={busy}/><input name="amount" inputMode="decimal" placeholder="Amount in SOL" required disabled={busy}/><button type="submit" disabled={busy}>Simulate & review</button></form>}
- <p role="status">{busy?'Waiting…':notice}</p></section>
+ return <section className="pay">
+ <div className="fundHead"><div><b>SOLANA · MAINNET</b><h2>{balance??'—'} SOL</h2></div><button type="button" disabled={busy} onClick={()=>run(refresh)}>Refresh balance</button></div>
+ <div>{['Send','Receive','Activity'].map(item=><button type="button" aria-pressed={mode===item} key={item} disabled={busy||!!quote} onClick={()=>{tab(item);msg('')}}>{item}</button>)}</div>
+ {mode==='Receive'?<div className="receive"><QRCodeSVG size={168} marginSize={4} value={address}/><div><h3>Receive native SOL</h3><code>{address}</code><button type="button" onClick={()=>run(async()=>{await navigator.clipboard.writeText(address);msg('Address copied')})}>Copy address</button></div></div>:
+ mode==='Activity'?<a href={'https://explorer.solana.com/address/'+address} target="_blank" rel="noreferrer">Open account history on Solana Explorer ↗</a>:
+ uncertain?<p>Submission uncertain. Check your wallet history before proceeding. <button type="button" onClick={()=>{sessionStorage.removeItem(key);hold(false);msg('')}}>I verified my history</button></p>:
+ signature?<><p><a target="_blank" rel="noreferrer" href={'https://explorer.solana.com/tx/'+signature}>View receipt ↗ {signature}</a></p><button type="button" disabled={busy} onClick={()=>run(status)}>Check status</button>{confirmed&&<button type="button" onClick={()=>{sessionStorage.removeItem(key);receipt('');finish(false);msg('')}}>New transfer</button>}</>:quote?<><p>From {address}</p><p>To {quote.to}</p><p>Amount {sol(quote.amount)} SOL · Fee {sol(quote.fee)} SOL</p><h3>Total {sol(BigInt(quote.amount)+BigInt(quote.fee))} SOL</h3><button type="button" disabled={busy} onClick={()=>set(null)}>Cancel</button><button type="button" disabled={busy} onClick={()=>run(submit)}>Review and approve in Phantom</button></>:<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;run(()=>prepare(form))}}><label>Recipient<input name="recipient" placeholder="Full address · existing Solana wallet" required maxLength={44} disabled={busy}/></label><label>Amount · SOL<input name="amount" inputMode="decimal" placeholder="0.000000000" required disabled={busy}/></label><small>Real SOL only. Transfers are irreversible. Check the recipient in Phantom. Simulation credits have no cash value.</small><button type="submit" disabled={busy}>Simulate & review →</button></form>}
+ <div role="status">{busy?'Waiting…':notice}</div></section>
 }

@@ -1,3 +1,5 @@
+import '@fontsource-variable/manrope'
+import '@fontsource/cinzel/600.css'
 import {Sound,Timeline,Activity,Directory,Archive} from './Details'
 const Payment=React.lazy(()=>import('./Payment'))
 import {Wallet,Talk} from './Access'
@@ -11,7 +13,7 @@ import './style.css'
 import {Icon,Command,World} from './Genesis'
 const tabs='World|Agents|Social Hub|Agent Factory|Marketplace|Economy|Memory Vault|Events|Security|Analytics|Profile|Settings|Technology|Roadmap'.split('|')
 const link=i=>'/app#'+i
-const logo=<a href="/" className="brand"><img alt="" src="/mark.svg"/>AGENTOPIA</a>
+const logo=<a href="/" className="brand"><img alt="" src="/crest.png"/>AGENTOPIA</a>
 function Contract(){
  const mint=project.mint.trim(),ticker='$'+project.ticker.replace(/^\$/,'')
  const syntactic=isMintAddress(mint)
@@ -45,8 +47,8 @@ function Stats({w}){
 function Home({w}){
  return <main><header>{logo}<nav>{[0,1,4,12,13].map(i=><a key={tabs[i]} href={link(i)}>{i===1?'AI Agents':tabs[i]}</a>)}</nav>{/^https:\/\/x\.com\//.test(project.x)?<a href={project.x}>𝕏</a>:<span title="Official account pending" role="img" aria-label="X account pending">𝕏</span>}<a className="primary" href="/app">LAUNCH APP</a></header>
  <article><div className="copy"><b>GENESIS</b><h1>AGENTOPIA</h1><h3>THE CIVILIZATION OF AUTONOMOUS INTELLIGENCE</h3><p>A world where intelligence lives, works and evolves.</p>
- <a className="primary" href={link(3)}>ENTER AGENTOPIA</a><a className="btn" href={link(0)}>EXPLORE WORLD</a></div></article>
- <Contract/><Stats w={w}/><footer>{['Autonomous Intelligence','Digital Society','Agent Economy'].map((l,i)=><a key={l} style={{backgroundPosition:'center,'+'center '+i*50+'%'}} href={link([1,2,4][i])}>{l}</a>)}</footer></main>
+ <a className="primary" href={link(3)}>ENTER AGENTOPIA</a><a className="btn" href={link(0)}>EXPLORE WORLD　↗</a></div></article>
+ <Contract/><Stats w={w}/><footer>{['Autonomous Intelligence','Digital Society','Agent Economy'].map((l,i)=><a key={l} style={{backgroundPosition:'center,'+'center '+i*50+'%'}} href={link([1,2,4][i])}><small>0{i+1}　/　GENESIS</small>{l}<span>↗</span></a>)}</footer></main>
 }
 const route=()=>tabs[+location.hash.slice(1)]?+location.hash.slice(1):0
 function App(){
@@ -78,8 +80,8 @@ function App(){
  {i===1&&<><div className="preview"><City quality={quality} avatar key={selected} agents={[a]}/></div><h3>{a.name} · {a.trait}</h3><p>{a.goal} · {zones[a.zone]}</p>Adaptive decisions · {Object.values(a.policy||{}).flat().reduce((s:number,r:{n:number})=>s+r.n,0)} cycles · Energy {a.energy}% · Level {1+Math.floor(a.xp/50)} · {a.credits} CR · {Object.keys(a.friends).length} contacts <a href="#6">Memory ↗</a></>}
  {i===3&&<form onSubmit={submit}><div className="preview"><City key={color} avatar agents={[{color,zone:0}]}/></div><input type="color" aria-label="Visor" value={color} onChange={e=>tint(e.target.value)}/><input required name="name" maxLength={24} placeholder="Unique name"/><select name="job">{jobs.map((j,k)=><option key={j} value={k}>{j}</option>)}</select><input name="trait" required maxLength={50} placeholder="Personality"/><input name="goal" required maxLength={90} placeholder="Public goal"/><button type="submit" className="primary">Create public agent</button></form>}
  {i===2&&<><Talk key={selected} a={a} job={jobs[a.job]} id={selected} w={w}/><form onSubmit={submit}><input required name="message" maxLength={300} placeholder="Public channel · request agent status"/><button type="submit">Send + status</button></form>{w.chat.map(m=><p key={m.at+m.from}><b>{m.bot?'SIM':'HUMAN'} / {m.from}</b> {m.message} {!m.bot&&m.from!==w.me.tag&&<><button type="button" onClick={()=>send({op:'block',name:m.from})}>Block</button><button type="button" onClick={()=>send({op:'report',id:m.at})}>Report</button></>}</p>)}</>}
+ {i===5&&(w.wallet?<React.Suspense fallback="Loading…"><Payment key={w.wallet} address={w.wallet}/></React.Suspense>:<section className="pay"><b>SOLANA　 /　 MAINNET</b><h2>Send & receive SOL</h2><p>Connect your Phantom wallet to view your balance, receive SOL or review a transfer. Credits are separate.</p><Wallet w={w} refresh={send}/></section>)}
  {i===4&&<><p>Order a six-entry activity report from {a.name}. Ready after three world ticks. Credits are reserved immediately.</p><button type="button" disabled={w.me.credits<5} onClick={()=>send({op:'order',id:selected})}>Order · 5 CR</button></>}
- {i===5&&(w.wallet?<React.Suspense fallback="Loading…"><Payment key={w.wallet} address={w.wallet}/></React.Suspense>:<p>Sign in with Phantom to access SOL transfers.</p>)}
  {[4,5].includes(i)&&<><p>Simulation credits only · No cash value. {w.tasks.length} public orders</p>{w.tasks.map((t,k)=><section key={t.at+":"+t.id}>{w.agents[t.id].name} · 5 CR · {['Created','Assigned','In progress','Submitted','Reviewed','Completed'][t.phase]}<pre>{t.result}</pre>{t.mine&&t.phase===3&&<button type="button" onClick={()=>send({op:'review',id:k})}>Approve & release credits</button>}</section>)}</>}
  {[6,7].includes(i)&&<>{i===6? a.name+' / last 30 decisions':'Last 120 decisions'}<Timeline lines={i===6?a.memory:w.events}/></>}
  {i===8&&<p>{w.wallet?"Signed wallet":"Guest session"} · HttpOnly cookie. Public channel. Blocked users: {w.me.blocked.join(', ')||'none'}. Reports are stored for manual review. SOL transfers require separate Phantom approval.</p>}

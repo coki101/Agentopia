@@ -46,7 +46,11 @@ for(const path of ['/','/app']){
  console.log('Route',p.url(),await p.evaluate(()=>document.body.innerText.slice(0,130)))
  await p.waitForSelector(path==='/'?'footer':'.world',{timeout:200000})
  console.log('Mounted',path)
- if(path==='/app')await p.evaluate(()=>document.querySelector('.panorama img').decode())
+ if(path==='/app'){
+ await p.click('.lenses button:first-child')
+ await p.waitForSelector('.panorama img')
+ await p.evaluate(()=>document.querySelector('.panorama img').decode())
+ }
  await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getTiming().iterations===1).forEach(a=>a.finish()))
  const ms=Date.now()-start
  for(const [width,height] of [[1920,1080],[1366,768],[2560,1440],[3840,2160],[2520,1080],[820,1180],[390,844]]){
@@ -71,6 +75,16 @@ await p.waitForSelector('.districts button:nth-child(3).active')
 await p.click('.actions a[href="#6"]')
 await p.waitForSelector('.view select')
 console.log('Navigation completed')
+await p.goto('http://127.0.0.1:4317/app#5')
+await p.waitForSelector('.pay')
+await p.screenshot({path:out+'/economy.jpg',type:'jpeg',quality:92})
+await p.evaluate(()=>{localStorage.quality='HIGH'})
+await p.setViewport({width:1152,height:720})
+await p.goto('http://127.0.0.1:4317/app')
+await p.reload()
+await p.waitForSelector('.city[data-fps]',{timeout:140000})
+await p.screenshot({path:out+'/high.jpg',type:'jpeg',quality:92})
+console.log('High completed')
 }catch(e){console.log('QA failure',e.message);errors.push(e.message)}
 finally{
  const html='<meta name="viewport" content="width=device-width"><style>body{background:#0b1522;color:white;font:16px system-ui;margin:2%}a{color:cyan}img{width:100%}pre{white-space:pre-wrap}</style><h1>Agentopia · Visual QA</h1><p>Chromium / isolated engine run / software graphics. Test data only. '+process.env.RENDER_GIT_COMMIT+'</p>'+['home','world'].map(k=>'<p>'+[1366,1920,3840,390].map(w=>'<a href="'+k+w+'.jpg">'+k+' '+w+'</a>').join(' · ')+'</p><img src="'+k+'1920.jpg">').join('')+'<pre>'+JSON.stringify({report,errors},null,2).replaceAll('<','&lt;')+'</pre>'

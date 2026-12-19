@@ -34,3 +34,53 @@ aside{flex-direction:row;overflow-x:auto;gap:12px;padding:7px;position:sticky;to
 .panorama .pin:hover,.panorama .pin:focus-visible{background:#054854;border-color:#00edf7}
 .world .lenses button{padding-inline:1em}
 @media(max-width:980px){.world .lenses button{padding-inline:.65em}.panorama .pin:nth-child(even){display:none}.panorama .pin{max-width:76px}}
+
+body{font-family:"Manrope Variable",sans-serif;font-weight:510;--gold:#ffda99;--ice:#78efff;--line:1px solid #9cbdda40}
+main header,.command header{background:linear-gradient(112deg,#121d2b,#060f19 60%,#132331);box-shadow:0 6px 26px #01112450}
+.brand img{width:auto;object-fit:contain;filter:drop-shadow(0 1px 5px #55beed40)}
+.brand,nav,.actions a{font-weight:750}
+nav a{font-size:.92em;letter-spacing:.14em}
+nav a:hover{color:var(--gold)}
+h1{font-family:Cinzel,Georgia,serif;font-weight:600;transform:scaleX(1.09);letter-spacing:.02em;background-image:linear-gradient(#adbccc,#fff 29%,#b1bece 54%,#fff 72%,#958c80);filter:drop-shadow(0 4px 5px #020812b0)}
+article:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#030a159c,transparent 58%),linear-gradient(0deg,#020a1380,transparent 24%)}
+.copy{position:relative}
+.copy b{font-weight:660;text-shadow:0 0 16px #f7ab4c60}
+.copy .primary:before{background:linear-gradient(120deg,#5b310ed9,#241606f5 48%,#472609)}
+.copy .btn:before{background:#071924ee}
+.contract{background:linear-gradient(105deg,#142734,#09131e 44%,#0a121b);box-shadow:inset 0 1px #cfecff38}
+.stats strong{font-variant-numeric:tabular-nums;font-weight:660}
+footer a{position:relative;isolation:isolate;overflow:hidden;font-weight:710;letter-spacing:.115em;box-shadow:inset 0 -2em 3em #0208119e,0 6px 16px #0005}
+footer a:before{display:none}
+footer a small,footer a span{position:absolute;top:10%;font-size:.55em;letter-spacing:.2em;color:#ffe1a9;padding:.55em .9em;background:#071321cb;border:1px solid #e6d3af66;border-radius:.32em;backdrop-filter:blur(8px)}
+footer a span{right:4%;font-size:.82em;line-height:1;padding:.48em;border-radius:50%;color:white}
+footer a:hover{border-color:var(--gold);color:white;box-shadow:inset 0 -2em 3em #2014059c,0 0 20px #ffc16624}
+aside{background:linear-gradient(160deg,#152334,#07111c 37%,#060b12);box-shadow:inset -1px 0 #92c7ff30}
+aside a:not(.brand){font-weight:580;color:#c0ccdb}
+aside a.active:not(.brand){color:#eaffff;background:linear-gradient(105deg,#14687a9e,#082432);box-shadow:inset 3px 0 var(--ice),0 0 16px #2ddcee18}
+aside a.active svg{color:var(--ice)}
+.world,.inspector,.districts button,.view section,.view details{border:1px solid #97c2df42;box-shadow:inset 0 1px #ffffff0f,0 8px 26px #0003}
+.pin,.stamp,.map,.lenses,.ticker{background:linear-gradient(140deg,#172e42e8,#040e1be8);border-color:#b1d6ec70;backdrop-filter:blur(12px)}
+.pin{font-weight:650;letter-spacing:.025em}
+.pin:hover{background:#094659}
+.view{background:linear-gradient(120deg,#060e19 16%,#06131feb 64%,#101924de),url(/harbour.png) center/cover}
+.view h2{font-weight:660;letter-spacing:-.03em}
+.view p,.view section,.view form,details{background:linear-gradient(125deg,#142538d9,#091521e6);border-radius:1em}
+.view input,.view select{background:#050e19;cursor:text;border-color:#94b1c64d}
+button,input,select,.actions a{transition:border-color .2s,box-shadow .2s}
+:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+.view button[type=submit],.pay button[aria-pressed=true],.fundLink{background:linear-gradient(110deg,#8fffee,#5bcde9);color:#001d25;font-weight:800;border:0;text-shadow:none}
+.fundLink{padding:.52em 1em;border-radius:7px;white-space:nowrap}
+.view .pay{max-width:48em;padding:1.75em;background:linear-gradient(105deg,#0d2032 20%,#112636d9),url(/harbour.png) center/cover;border-color:#72eaff60}
+.pay h2{font-size:2em;margin:.3em 0}
+.pay b{font-size:.85em;letter-spacing:.18em}
+.fundHead,.receive{display:flex;align-items:center;justify-content:space-between;gap:1em;flex-wrap:wrap}
+.pay form{border:0;padding:0;background:none}
+.pay input{display:block;width:100%;margin:.5em 0;padding:1em}
+.pay small{color:#c3d6e7;line-height:1.7}
+.pay .receive{margin:1em 0;justify-content:flex-start}
+.pay code{display:block;max-width:32ch;margin-block:.6em}
+.pay [role=status]{color:var(--gold)}
+.pay .wallet{display:inline-flex}
+@media(min-width:951px){main .brand img{height:5.25dvh}aside .brand img{height:8.7vh}.copy h1{font-size:5.25vw}.copy h3{font-size:1.01vw}.copy p{font-size:1.27vw}.copy a{font-size:.94vw}.world .lenses button{padding-inline:.88em}}
+@media(max-width:950px){.copy h1{transform:none}.view .pay{padding:1em}.wallet .fundLink+button{font-size:0}.wallet .fundLink+button:after{content:"History";font-size:11px}.view .receive svg{max-width:100%}}
+.pay .receive svg{height:168px;width:168px;background:white;border-radius:8px}.view .pay .wallet button{color:var(--ice)}

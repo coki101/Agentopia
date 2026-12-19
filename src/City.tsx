@@ -1,3 +1,4 @@
+import {dusk} from './Dusk'
 import React,{useEffect,useRef,useState} from 'react'
 import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
 import * as T from 'three'
@@ -9,7 +10,7 @@ export const plots=[[5,-11],[-28,-11],[-19,-7],[-15,9],[1,8],[21,-16],[18,3],[15
 const heights=[21,7,10,5,4.4,13,7,4.2,9,7,10,5]
 const zonePlot=[0,2,4,6,8,5]
 export function City({agents,selected=0,onPick=null,onAgent=null,control=null,quality='HIGH',avatar=false,paused=false}){
- const host=useRef(null),live=useRef(null),local=useRef(null),[mode,choose]=useState(control?'Vista':'Orbit'),[failed,fail]=useState(false)
+ const host=useRef(null),live=useRef(null),local=useRef(null),[mode,choose]=useState(control&&window.innerWidth<850?'Vista':'Orbit'),[failed,fail]=useState(false)
  live.current={agents,selected,onPick,onAgent,paused,vista:mode==='Vista'}
  const command=control||local
  useEffect(()=>{
@@ -17,20 +18,20 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  let renderer:T.WebGLRenderer
  try{renderer=new T.WebGLRenderer({antialias:quality!=='PERFORMANCE',powerPreference:'high-performance'})}catch{fail(true);return}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.05,350),V=T.Vector3
- const sky=0x273b5c,high=['HIGH','ULTRA'].includes(quality)
+ const sky=0x54607b,high=['HIGH','ULTRA'].includes(quality)
  const canvas=renderer.domElement;el.append(canvas)
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
  renderer.shadowMap.enabled=high;renderer.shadowMap.type=T.PCFSoftShadowMap
  let env:T.WebGLRenderTarget
- if(high){const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();env=pm.fromScene(room,.05)
+ if(high&&avatar){const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();env=pm.fromScene(room,.05)
  scene.environment=env.texture;scene.environmentIntensity=.29;room.dispose();pm.dispose()}
- scene.background=new T.Color(avatar?0x101c27:sky);scene.fog=new T.FogExp2(sky,.009)
+ scene.background=new T.Color(avatar?0x101c27:sky);scene.fog=new T.FogExp2(sky,.013)
  const sun=new T.DirectionalLight(0xffdec1,2.1);sun.position.set(-23,32,14);sun.castShadow=high
  Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.1,far:110});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(quality==='ULTRA'?2048:1024);sun.shadow.normalBias=.035
  scene.add(sun,new T.HemisphereLight(0x8db4ff,0x684d49,.62))
  const orbit=new OrbitControls(camera,canvas)
  orbit.maxPolarAngle=1.535;orbit.minDistance=avatar?1.2:1.9;orbit.maxDistance=avatar?5:95;orbit.enableDamping=true
- const home=new V(0,15.4,44),look=new V(0,6.83,0)
+ const home=new V(-2,10.8,31),look=new V(1,8.35,-3)
  camera.position.copy(avatar?new V(.85,1.27,2.97):home);orbit.target.copy(avatar?new V(0,.92,0):look)
  let seed=94;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647}
  const resources=new Set<{dispose:()=>void}>(),marks=[],pickables=[],people=[],shuttles=[],rings=[]
@@ -39,7 +40,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;resources.add(map);return map
  }
  function metal(color,roughness=.29,metalness=.6){return new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide})}
- const white=metal(0xe4e5e3),brass=metal(0xe2a447),onyx=metal(0x1d2d42),light=new T.MeshBasicMaterial({color:0xffd28e,toneMapped:false}),blue=new T.MeshBasicMaterial({color:0x75eeff,toneMapped:false})
+ const white=metal(0xe4e5e3),brass=metal(0xe2a447),onyx=metal(0x1d2d42),light=new T.MeshBasicMaterial({color:new T.Color(2.8,1.65,.71),toneMapped:false}),blue=new T.MeshBasicMaterial({color:0x75eeff,toneMapped:false})
  function put(parent,g,m,x=0,y=0,z=0){
  const o=new T.Mesh(g,m);o.position.set(x,y,z);parent.add(o);o.castShadow=m===white||m===onyx;o.receiveShadow=true;return o
  }
@@ -55,20 +56,6 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const s=new T.Sprite(new T.SpriteMaterial({map:glow,blending:T.AdditiveBlending,transparent:true,depthWrite:false}));s.position.set(x,y,z);s.scale.setScalar(size);parent.add(s)
  }
  if(!avatar){
- const backdrop=paint(2048,1024,c=>{
- const g=c.createLinearGradient(0,250,0,570)
- ;['#09162f','#2a4770','#6981a2','#f1b88f','#405678'].forEach((v,i)=>{g.addColorStop([0,.45,.69,.8,1][i],v)})
- c.fillStyle=g;c.fillRect(0,0,2048,1024)
- for(let i=0;i<420;i++){
- c.fillStyle=rnd()>.5?'#16274610':'#ebc4c611';c.beginPath();c.ellipse(rnd()*2048,350+rnd()*143,10+rnd()*130,1+rnd()*10,rnd()*.1,0,7);c.fill()
- }
- for(let j=0;j<3;j++){
- c.fillStyle=['#526083','#364c6a','#263950'][j];c.beginPath();c.moveTo(0,800)
- for(let x=0;x<=2050;x+=3)c.lineTo(x,490+12*j+Math.sin(x*.027+j)*9+Math.cos(x*.062)*5+rnd()*4)
- c.lineTo(2050,800);c.fill()
- }
- })
- put(scene,new T.SphereGeometry(160,64,32),new T.MeshBasicMaterial({map:backdrop,side:T.BackSide,fog:false,toneMapped:false}))
  function curtain(n,warm){
  const m=paint(1024,512,c=>{
  c.fillStyle='#132838';c.fillRect(0,0,1024,512)
@@ -104,8 +91,8 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  scene.add(wet);resources.add(wet.getRenderTarget())
  }
  // The skyline sits outside the playable ring.
- for(let i=0;i<90;i++){
- const a=i*2.4,r=43+rnd()*35,h=6+rnd()**2*24,w=1.2+rnd()*2.2
+ for(let i=0;i<46;i++){
+ const a=i*2.4,r=43+rnd()*35,h=5+rnd()**2*15,w=1.2+rnd()*2.2
  const b=put(scene,shell([[0,w],[h*.52,w*.91],[h*.85,w*.78],[h,w*(.3+rnd()*.5)],[h+.2,0]],6+i%6,.1+rnd()),glaze,Math.cos(a)*r,0,Math.sin(a)*r)
  if(i%3===0)put(b,shell([[h,.09],[h+3,.018]],5),light)
  }
@@ -203,9 +190,10 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  }
  const manual=()=>{flight=null;follow=false;choose('Orbit')}
  orbit.addEventListener('start',manual)
+ const film=avatar?null:dusk(renderer,scene,camera,high,resources)
  let adaptive=1
  const resize=()=>{const w=el.clientWidth||1,h=el.clientHeight||1
- camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(adaptive*Math.min(devicePixelRatio,({ULTRA:2,HIGH:1.45,BALANCED:1,PERFORMANCE:.72})[quality]));renderer.setSize(w,h,false)}
+ camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(adaptive*Math.min(devicePixelRatio,({ULTRA:2,HIGH:1.45,BALANCED:1,PERFORMANCE:.72})[quality]));renderer.setSize(w,h,false);film?.resize(canvas.width,canvas.height)}
  const ro=new ResizeObserver(resize);ro.observe(el);resize()
  let down:number[]
  canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]}
@@ -255,7 +243,7 @@ rings.forEach(o=>{o.rotation.y+=live.current.paused?0:.002})
  camera.position.lerpVectors(f.from,f.to,v);orbit.target.lerpVectors(f.old,f.aim,v)
  if(u>=1)flight=null
  }
- orbit.update();renderer.render(scene,camera)
+ orbit.update();if(film)film.draw(t);else renderer.render(scene,camera)
  for(const {button,pos} of marks){
  const p=pos.clone().project(camera)
  button.hidden=follow||p.z>1||p.z<0||Math.abs(p.x)>.84||Math.abs(p.y)>.82||camera.position.distanceTo(pos)<6

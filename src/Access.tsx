@@ -30,7 +30,7 @@ export function Wallet({w,refresh}){
  }
  }catch(e){msg(e.message||'Cancelled')}finally{lock(false)}
  }
- return <div className="wallet">{w.wallet&&<button type="button" disabled={busy} onClick={()=>run('read')}>Mainnet · Balance & history</button>}<button type="button" disabled={busy} onClick={()=>run(w.wallet?'exit':'login')}>{busy?'Pending…':w.wallet?'Sign out '+w.wallet.slice(0,5)+'…':'Sign in · Phantom'}</button>
+ return <div className="wallet">{w.wallet&&<a href="#5" className="fundLink">↗ SOL</a>}{w.wallet&&<button type="button" disabled={busy} onClick={()=>run('read')}>Mainnet · Balance & history</button>}<button type="button" disabled={busy} onClick={()=>run(w.wallet?'exit':'login')}>{busy?'Pending…':w.wallet?'Sign out '+w.wallet.slice(0,5)+'…':'Sign in · Phantom'}</button>
  {error&&<p role="alert">{error}</p>}
  {info&&info.address===w.wallet&&<section><button type="button" onClick={()=>set(null)}>Close</button><h3>{info.sol} SOL · Mainnet</h3><a href={'https://explorer.solana.com/address/'+info.address}>{info.address} ↗</a>
  {info.recent?.map(t=><p key={t.signature}><a href={'https://explorer.solana.com/tx/'+t.signature}>{t.signature.slice(0,18)}… · {t.failed?'Failed':'Success'} ↗</a></p>)}

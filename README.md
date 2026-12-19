@@ -15,3 +15,7 @@ MiniLM (quantized CPU, Xenova/all-MiniLM-L6-v2) loads automatically from Hugging
 ## Checks
 Run node --input-type=module -e "import {probe} from './probe.mjs';import {rpc} from './network.mjs';console.log(await probe(rpc))" for an unsigned RPC simulation using public blockchain data. No send method or signing key. Phantom approval and settlement are separate.
 Vista is an illustrated interactive map. Choose Orbit, Aerial, Street, Follow or Core for live geometry. High and Ultra add planar reflections.
+
+## Genesis Orbit
+Desktop opens the live WebGL scene. Small screens open Vista to conserve GPU time. High and Ultra use environment reflections, planar reflections and bloom when floating point render targets are supported. The generated environment is an LDR panorama. Vista remains illustrated. The stylized residents and geometry are not photorealistic scans.
+Economy uses Phantom for native SOL only. Receive displays an address-only QR for the authenticated public key. Send requires simulation and wallet approval. If the wallet response is uncertain, check account history before starting another transaction. Session storage remembers the pending state or signature within the tab. No private keys are stored.
