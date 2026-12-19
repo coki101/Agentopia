@@ -5,12 +5,16 @@
   "scripts": {
     "build": "vite build",
     "start": "tsx server.ts",
-    "test": "node --test test.mjs"
+    "test": "node --test test.mjs tests/core.test.mjs docs/worldzero/01-audit/legacy.test.mjs docs/worldzero/01-audit/security.test.mjs",
+    "lint": "node tests/lint.mjs",
+    "typecheck": "tsc --noEmit",
+    "rehearse": "node db/migrate.mjs --rehearse",
+    "test:visual": "node docs/worldzero/02-core/visual.mjs"
   },
   "dependencies": {
-    "qrcode.react":"4.2.0",
-    "@fontsource-variable/manrope":"^5.2.0",
-    "@fontsource/cinzel":"^5.2.0",
+    "qrcode.react": "4.2.0",
+    "@fontsource-variable/manrope": "^5.2.0",
+    "@fontsource/cinzel": "^5.2.0",
     "vite": "^7.3.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -24,5 +28,13 @@
     "@huggingface/transformers": "3.8.1",
     "@solana/web3.js": "1.98.4",
     "buffer": "6.0.3"
+  },
+  "devDependencies": {
+    "typescript": "6.0.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/node": "^22.0.0",
+    "@types/three": "^0.180.0",
+    "playwright": "1.66.0"
   }
 }
