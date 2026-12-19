@@ -1,0 +1,7 @@
+# Atlas orbital
+
+La entrada carga Landing de forma independiente al cliente del juego. El motor de src/landing/orbit.mjs crea una esfera real con 96 o 192 segmentos longitudinales, un material GLSL, un marcador instanciado por nación y un contorno por polígono. El shader calcula terminador solar, especular del agua, relieve por derivadas, iluminación nocturna ilustrativa, nubes en movimiento y dispersión aproximada en el limbo. Los ciclos son visuales. No representan datos meteorológicos ni actividad de usuarios.
+
+El atlas usa longitud este y latitud norte en grados, con origen UV en la esquina inferior izquierda. El rayo de cámara obtiene UV y geography.mjs determina el territorio. El clic sobre tierra sin asignar no crea países. El punto de Aureon está en 7° E y 9° N. La cámara interpola el arco próximo y limita latitud a ±82° y zoom a 0,7–2,6. La API admite nuevos polígonos simples y sus banderas. Partir polígonos que crucen el antimeridiano y ampliar el esquema antes de admitir multipolígonos o huecos. La ficha de otras naciones lleva al registro mientras no tengan dashboard.
+
+ResizeObserver, IntersectionObserver y visibilitychange limitan el trabajo. El DPR se reduce al acumular fotogramas lentos. Al salir se cancelan frames, eventos y observadores y se liberan geometrías, materiales, texturas y renderer. La preferencia de movimiento reducido desactiva el giro inicial. La vista 2D usa la misma fuente de coordenadas y ofrece selección por botón y listado, también al perder WebGL. Se puede volver a intentar 3D desde /world.

@@ -36,3 +36,4 @@ for(const size of [2048,1024]){
 let stars=''
 for(let i=0;i<780;i++)stars+='<circle cx="'+(rand()*1280).toFixed(1)+'" cy="'+(rand()*640).toFixed(1)+'" r="'+(.28+Math.pow(rand(),5)*1.12).toFixed(2)+'" fill="#c5dbff" opacity="'+(.16+rand()*.78).toFixed(2)+'"/>'
 writeFileSync(dir+'stars.svg','<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640">'+stars+'</svg>')
+

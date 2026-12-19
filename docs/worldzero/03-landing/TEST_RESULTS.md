@@ -1,0 +1,15 @@
+# Validación del 19 de diciembre de 2026
+
+Linux x64, Node 24.24.0, npm 11.21.3. Dependencias aisladas de las herramientas temporales de PostgreSQL y Chromium.
+
+* `npm ci --offline --ignore-scripts --no-audit --no-fund` en copia limpia con caché poblada. 227 paquetes instalados.
+* `npm run lint` comprobó 37 archivos. `npm run typecheck` pasó con la configuración del proyecto. `npm test` dio 38 aprobadas, cero fallos y cero omitidas. Incluye autorización por nación, sesión, origen, Ed25519 local, transferencia sin firmar, contabilidad virtual, persistencia de agentes, enlaces, geografía y modelos.
+* `npm run build` dos veces. Se compararon SHA-256 ordenados de los 51 archivos y coincidieron. Huella del listado local 7d1823480b11e8e4169f5216f4bc0ff4b8b1086fb1ce0da3b38a35c4eecec31b. No demuestra reproducibilidad entre plataformas.
+* PostgreSQL 19 local desechable. Se creó public.genesis desde schema.sql y genesis/advance con estado sintético. Se aplicaron 001–004 dos veces en ensayo transaccional con rollback y luego en el entorno aislado. Se conservaron los agentes y usuarios. Con db/fixtures.sql y tests/concurrency.mjs en otra copia pasaron reintentos, concurrencia de débitos y saldo. Nunca usar fixtures en producción.
+* Para reproducir navegador instalar Chromium de Playwright y ejecutar `WZ_LOCAL_TEST=1 PORT=3000 npm start` con DATABASE_URL de esa base aislada. En otra terminal ejecutar `npm run test:landing`. Se usó QA_CHROME_MODULE con Chromium empaquetado para Linux. El test escribe en tmp/landing y requiere la configuración sin contratos. PASS en las siete vistas, indicadores contrastados con API, controles desactivados, economía, marcador, zoom, arrastre, pérdida de contexto, mapa sin WebGL, rutas /app y /nations, /app?from=legacy#2, error de Phantom ausente, petición demorada y abortada, reintento y movimiento reducido. Repetición FLOW_ONLY=1 con toque directo por raycasting, registro vacío y ajuste final del mapa alternativo aprobada. Sin errores JS no capturados. /authority, /api/v1/authority/overview y /api/v1/nations/aureon/accounts devolvieron 401 como invitado.
+
+## Fallos y límites
+
+Se corrigieron errores iniciales de tipos y el formato de worker de inferencia que impedía compilar. El primer recorrido agotó el tiempo del canvas al quinto tamaño. Tras separar cuotas y activar caché para paquetes versionados se completaron siete tamaños. No se atribuye el fallo inicial a un HTTP concreto sin traza.
+
+npm audit reportó 4 alertas altas y 6 moderadas, ninguna crítica. Revisar @fastify/static, @huggingface/transformers, sharp, tar, @solana/web3.js, jayson, glob, minimatch, stream-json y uuid. No se forzaron cambios de versión mayor. Esta revisión defensiva no sustituye una auditoría independiente. No se ejecutaron pagos, firma Phantom real, copia de un mint oficial verificado, apertura de compra o X oficial, ni una partida completa de cada vehículo o dron. No se probó la IA remota. La prueba interactiva del juego cubre el enlace heredado a Social Hub.

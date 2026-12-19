@@ -32,3 +32,4 @@ try{
  })
 } catch(e){if(e!==rollback)throw e;console.log('Rehearsal passed and rolled back')}
 finally{await db.end()}
+

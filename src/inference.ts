@@ -21,3 +21,4 @@ self.onmessage=async({data})=>{
  try{self.postMessage({answer:await ask(data.system,data.message)})}
  catch(e){self.postMessage({error:e.message})}
 }
+
