@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {resident,shell} from './Model'
-import {spawn,move,vehicles} from '../motion.mjs'
+import {spawn,move,vehicles,canOccupy} from '../motion.mjs'
 
 function aircraft(car:boolean){
  const root=new T.Group(),fans=[]
@@ -45,7 +45,7 @@ function aircraft(car:boolean){
  return {root,pose(t){fans.forEach((f,i)=>{f.rotation.y=t*36*(i%2?1:-1)})}}
 }
 
-export function pilot(scene,camera,canvas,keys,output,plots,heights,exit){
+export function pilot(scene,camera,canvas,keys,output,plots,heights,obstacles,exit){
  const models=new Map()
  let state=null,model=null,clock=0,tilt=0,drag=null
  const bindings={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD',ShiftLeft:'Shift',ShiftRight:'Shift'}
@@ -80,7 +80,7 @@ export function pilot(scene,camera,canvas,keys,output,plots,heights,exit){
  },
  frame(dt){
  if(!state)return
- clock+=dt;move(state,keys,dt,plots,heights)
+ clock+=dt;move(state,keys,dt,plots,heights,obstacles)
  const {mode,x,y,z,yaw,speed,turn,travel,lift}=state
  const foot=mode==='Walk',car=mode==='Skycar'
  const body=model.root
@@ -93,6 +93,14 @@ export function pilot(scene,camera,canvas,keys,output,plots,heights,exit){
  const angle=(foot?.24:car?.3:.41)-tilt
  const eye=focus.clone().addScaledVector(dir,-range*Math.cos(angle))
  eye.y=Math.max(.65,focus.y+range*Math.sin(angle))
+ // Shorten the boom when the chase camera meets a facade.
+ const test=new T.Vector3()
+ for(let n=1;n<=20;n++){
+ test.lerpVectors(focus,eye,n/20)
+ if(!canOccupy(test.x,test.y,test.z,.15,plots,heights)){
+ eye.lerp(focus,1-(n-1)/20);break
+ }
+ }
  camera.position.copy(eye);camera.lookAt(focus.addScaledVector(dir,foot?.95:1.55))
  if(output.current){
  output.current.textContent=Math.abs(speed*3.6).toFixed(0)+' km/h  ·  '+(foot?travel.toFixed(1)+' m':y.toFixed(1)+' m ALT')+'  ·  '+((Math.round(yaw*180/Math.PI)%360+360)%360)+'°'

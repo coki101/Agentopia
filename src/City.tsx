@@ -37,6 +37,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const home=new V(-3,15.2,42),look=new V(0,7.85,0)
  camera.position.copy(avatar?new V(.85,1.27,2.97):home);orbit.target.copy(avatar?new V(0,.92,0):look)
  let seed=94;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647}
+ const obstacles=[]
  const resources=new Set<{dispose:()=>void}>(),marks=[],pickables=[],people=[],shuttles=[],rings=[]
  function paint(w,h,fn){
  const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'))
@@ -181,13 +182,13 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const foliage=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.MeshLambertMaterial({map:leaves,side:T.DoubleSide,alphaTest:.45}),count*6)
  const dummy=new T.Object3D();scene.add(trunks,foliage);foliage.castShadow=true
  for(let j=0;j<count;j++){
- const a=j*2.4,r=7+rnd()*27,x=r*Math.sin(a),z=r*Math.cos(a),s=Math.abs(x)<5&&z>1?.01:.46+rnd()*.53
+ const a=j*2.4,r=7+rnd()*27,x=r*Math.sin(a),z=r*Math.cos(a),s=Math.abs(x)<6&&z>1?.01:.46+rnd()*.53
  dummy.position.set(x,0,z);dummy.scale.setScalar(s);dummy.updateMatrix();trunks.setMatrixAt(j,dummy.matrix)
  for(let l=0;l<6;l++){
  dummy.position.set(x+Math.sin(l)*s*.49,(1.67+rnd()*.83)*s,z+Math.cos(l)*s*.5);dummy.rotation.y=l*.61;dummy.scale.set(.89*s,.8*s,.84*s);dummy.updateMatrix();foliage.setMatrixAt(j*6+l,dummy.matrix)
  foliage.setColorAt(j*6+l,new T.Color(j%8===0?0xf9aec7:l%2?0x759856:0xabbc84))
  }
- if(s>.1){put(scene,shell([[0,.055],[1.24,.05]],5),brass,x+.71,0,z);flare(scene,x+.71,1.24,z,1.37)}
+ if(s>.1){obstacles.push([x,z,.44],[x+.71,z,.3]);put(scene,shell([[0,.055],[1.24,.05]],5),brass,x+.71,0,z);flare(scene,x+.71,1.24,z,1.37)}
  }
  for(let j=0;j<4;j++){
  const drone=new T.Group();scene.add(drone)
@@ -199,7 +200,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const route=Array.from({length:96},(_,i)=>new V(28*Math.sin(i*Math.PI/48),2.85,19*Math.cos(i*Math.PI/48)+1))
  tube(scene,route,.65,onyx,true)
  for(let sign of [-1,1])tube(scene,route.map(p=>new V(p.x*(1+sign*.021),3.12,p.z*(1+sign*.03))),.066,blue,true)
- for(let j=0;j<20;j++){const a=j*Math.PI/10;put(scene,shell([[0,.65],[1,.3],[2.5,.4],[2.9,.8]],10),white,28*Math.sin(a),0,19*Math.cos(a)+1)}
+ for(let j=0;j<20;j++){const a=j*Math.PI/10;obstacles.push([28*Math.sin(a),19*Math.cos(a)+1,.88]);put(scene,shell([[0,.65],[1,.3],[2.5,.4],[2.9,.8]],10),white,28*Math.sin(a),0,19*Math.cos(a)+1)}
  for(let i=0;i<5;i++){
  const car=new T.Group();scene.add(car)
  const body=put(car,shell([[-1.45,.17],[-1.18,.54],[.98,.54],[1.42,.24]],20),white);body.rotation.z=Math.PI/2
@@ -209,7 +210,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  for(let i=0;i<(high?7:1);i++){const p=new T.PointLight(0xffbf73,45,11);p.position.set(plots[i][0]+2,2,plots[i][1]+4);scene.add(p)}
  }
  let flight=null,follow=false,frame=0,last=0,t=0,sample=0
- const driver=avatar?null:pilot(scene,camera,canvas,keys.current,output,plots,heights,()=>command.current('Orbit'))
+ const driver=avatar?null:pilot(scene,camera,canvas,keys.current,output,plots,heights,obstacles,()=>command.current('Orbit'))
  command.current=(name,id)=>{
  driver?.start(name)
  orbit.enabled=!driver?.active()

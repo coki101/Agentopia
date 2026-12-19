@@ -4,11 +4,12 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 
 // Render the selected metric at its true relative height. HTML controls below expose exact values.
 export function Skyline({values,current,choose}){
+ const count=values.length
  const host=useRef(null),state=useRef(null)
  state.current={values,current,choose}
  useEffect(()=>{
  const node=host.current
- let gl
+ let gl:T.WebGLRenderer
  try{gl=new T.WebGLRenderer({alpha:true,antialias:true})}catch{return}
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-8,8,4,-4,.1,100)
  camera.position.set(3,5,16);camera.lookAt(0,1.9,0)
@@ -20,7 +21,7 @@ export function Skyline({values,current,choose}){
  const gold=new T.MeshStandardMaterial({color:0xffbf55,metalness:.53,roughness:.23,emissive:0x643708})
  const geo=new RoundedBoxGeometry(.72,1,.95,2,.065)
  const grid=new T.GridHelper(16,16,0x387490,0x20445a);scene.add(grid)
- const bars=Array.from({length:Math.min(12,state.current.values.length)},(_,i)=>{
+ const bars=Array.from({length:Math.min(12,count)},(_,i)=>{
  const bar=new T.Mesh(geo,steel);bar.position.x=i-5.5;scene.add(bar);return bar
  })
  function draw(){
@@ -42,7 +43,7 @@ export function Skyline({values,current,choose}){
  }
  node.redraw=draw
  return ()=>{ro.disconnect();grid.dispose();steel.dispose();gold.dispose();geo.dispose();gl.dispose();canvas.remove();node.redraw=null}
- },[values.length])
- useEffect(()=>{host.current.redraw?.()},[current,values])
+ },[count])
+ useEffect(()=>{host.current.redraw?.()})
  return <div className="skyline" aria-hidden="true" ref={host}/>
 }

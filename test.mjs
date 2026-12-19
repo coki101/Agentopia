@@ -101,3 +101,8 @@ test('speed boost cannot exit city',()=>{
  for(let j=0;j<90;j++)move(s,new Set(['Shift','KeyW']),.15,[],[])
  assert.ok(s.z<-37&&Math.hypot(s.x,s.z)<39)
 })
+test('pedestrian stops at tree trunks',()=>{
+ const s=spawn('Walk')
+ for(let i=0;i<30;i++)move(s,new Set(['KeyW']),.1,[],[],[[-5,14,.4]])
+ assert.ok(s.z>=14.4&&s.z<14.5)
+})

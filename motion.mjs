@@ -4,7 +4,10 @@ const radii=[12,4.6,5.6,6.1,5,4.7,6.5,7.6,5.1,5.6,4.4,4.5]
 export function spawn(mode){
  return {mode,x:-5,y:mode==='Walk'?0:mode==='Skycar'?10:15,z:16,yaw:0,speed:0,lift:0,turn:0,travel:0}
 }
-export function move(s,keys,elapsed,plots,heights){
+export function canOccupy(x,y,z,clearance,plots,heights){
+ return plots.every(([px,pz],i)=>y>heights[i]+3+clearance||Math.hypot(x-px,z-pz)>radii[i]+clearance)
+}
+export function move(s,keys,elapsed,plots,heights,obstacles=[]){
  const walk=s.mode==='Walk',car=s.mode==='Skycar'
  const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
  const boost=keys.has('Shift')
@@ -18,7 +21,7 @@ export function move(s,keys,elapsed,plots,heights){
  s.speed=damp(s.speed,keys.has('Space')?0:axis('KeyW','KeyS')*max,keys.has('Space')?22:walk?14:4)
  s.lift=walk?0:damp(s.lift,axis('KeyE','KeyQ')*(car?6:5),7)
  const clearance=walk?.33:car?2.1:.88
- const free=(x,y,z)=>Math.hypot(x,z)<39&&plots.every(([px,pz],i)=>y>heights[i]+3+clearance||Math.hypot(x-px,z-pz)>radii[i]+clearance)
+ const free=(x,y,z)=>Math.hypot(x,z)<39&&canOccupy(x,y,z,clearance,plots,heights)&&(!walk||obstacles.every(([a,b,r])=>(x-a)**2+(z-b)**2>r*r))
  const y=walk?0:Math.min(42,Math.max(car?6:5.7,s.y+s.lift*dt))
  if(free(s.x,y,s.z))s.y=y
  else s.lift=0
