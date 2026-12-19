@@ -129,3 +129,7 @@
 .landing [data-marker]{z-index:2}
 .badge{display:block;width:7em;height:4.75em;margin-bottom:.6em}
 .badge canvas,.badge img{width:100%;height:100%;object-fit:contain}
+.mapPage .flat{max-width:122dvh;top:54%}
+.mapPage .stage:has(.flat) .intro{top:3%;padding:.4em 1em;border-radius:.65em;background:#040d21ed}
+.mapPage .directory{max-height:48%;overflow:auto}
+@media(min-width:1001px){.landing:not(.mapPage) .flat{width:min(70%,81dvh);left:59%}}
