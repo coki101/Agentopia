@@ -59,7 +59,7 @@ export function Portal({contract}){
  useEffect(()=>{refresh()},[refresh])
  const title=national?brand.nation:page===paths.registry?'Nations':page===paths.map?'World atlas':page===paths.authority?'Authority':brand.world
  return <div className="portal">
-  <div className="portalTop"><a className="brand" href={paths.home}><img src="/crest.png" alt=""/>{brand.world}</a>
+  <div className="portalTop"><a className="brand" href={paths.home}><img src="/wz.svg" alt=""/>{brand.world}</a>
   <div className="portalLinks">{[[paths.dashboard,'Overview'],[paths.map,'World'],[paths.registry,'Nations'],[paths.nation,'Aureon']].map(([path,label])=><a key={path} aria-current={page===path?'page':undefined} href={path}>{label}</a>)}</div></div>
   <section className="portalBody">
    <div><small>{national?brand.nationTitle:brand.slogan}</small><h1>{title}</h1>
@@ -73,8 +73,9 @@ export function Portal({contract}){
     <Citizen key={data.wallet||'guest'} wallet={data.wallet} refresh={refresh}/></>:<a className="primary" href={paths.nation}>EXPLORE AUREON ↗</a>}
     </>}
    </>}</div>
-   {page===paths.map&&data&&<Atlas/>}
+   {national&&data&&<Atlas/>}
   </section>
   {national&&contract}
  </div>
 }
+

@@ -11,10 +11,16 @@ const app=Fastify({bodyLimit:4096,trustProxy:(_address,hop)=>hop===0})
 const db=postgres(process.env.DATABASE_URL!,{max:4})
 const minute=()=>Math.floor(Date.now()/60000)
 await assertGame(db)
-await app.register(import('@fastify/rate-limit'),{max:100,timeWindow:60000})
+// The static wildcard serves many chunks per page. Keep API and page quotas independent of it.
+const staticRoute=(req:import('fastify').FastifyRequest)=>req.routeOptions.url==='/*'
+await app.register(import('@fastify/rate-limit'),{
+ max:req=>staticRoute(req)?600:100,timeWindow:60000,
+ keyGenerator:req=>(staticRoute(req)?'static:':'app:')+req.ip
+})
 await app.register(import('@fastify/static'),{root:process.cwd()+'/dist',index:false})
 app.addHook('onSend',async(req,res,payload)=>{
- res.header('X-Content-Type-Options','nosniff').header('X-Frame-Options','DENY').header('Cache-Control','no-store')
+ const hashed=staticRoute(req)&&req.url.startsWith('/assets/')&&res.statusCode===200
+ res.header('X-Content-Type-Options','nosniff').header('X-Frame-Options','DENY').header('Cache-Control',hashed?'public,max-age=31536000,immutable':'no-store')
  return payload
 })
 for(const url of Object.values(paths).filter(url=>url!==paths.authority)) app.get(url,(_,r)=>r.sendFile('index.html'))
@@ -229,3 +235,4 @@ app.post('/state',async(req,res)=>{
  })}catch(e){if(e.code)throw e;return res.code(400).send({error:'Action unavailable. Check name, balance or task status.'})}
 })
 await app.listen({port:Number(process.env.PORT||3000),host:process.env.WZ_LOCAL_TEST==='1'?'127.0.0.1':'0.0.0.0'})
+

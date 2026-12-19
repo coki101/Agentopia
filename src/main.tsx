@@ -13,8 +13,8 @@ import {jobs,zones} from '../engine.mjs'
 import './style.css'
 import {Icon,Command,World} from './Genesis'
 const tabs='World|Agents|Social Hub|Agent Factory|Marketplace|Economy|Memory Vault|Events|Security|Analytics|Profile|Settings|Technology|Roadmap'.split('|')
-const link=i=>paths.play+'#'+i
-const logo=<a href="/" className="brand"><img alt="" src="/crest.png"/>{brand.world}</a>
+
+const logo=<a href="/" className="brand"><img alt="" src="/wz.svg"/>{brand.world}</a>
 function Contract({currency='global'}){
  const project=brand.tokens[currency],buy=buyLink(project)
  const mint=project.mint.trim(),ticker='$'+project.ticker.replace(/^\$/,'')
@@ -46,12 +46,6 @@ function Stats({w}){
  const done=w?.tasks.filter(t=>t.phase===5).length
  return <section className="stats"><b><Icon n={0}/>Aureon Simulation <i className="signal"/></b>{['Active Agents','AI Residents','Completed Tasks','Virtual Activity'].map((l,i)=><div key={l}><Icon n={[1,2,13,5][i]}/><strong>{w?[w.agents.filter(a=>a.energy>=20).length,w.agents.length,done,done*5+' CR'][i]:'—'}</strong><small>{l}</small></div>)}</section>
 }
-function Home({w}){
- return <main><header>{logo}<nav>{[0,1,4,12,13].map(i=><a key={tabs[i]} href={link(i)}>{i===1?'AI Agents':tabs[i]}</a>)}</nav>{/^https:\/\/x\.com\//.test(brand.x)?<a href={brand.x}>𝕏</a>:<span title="Official account pending" role="img" aria-label="X account pending">𝕏</span>}<a className="primary" href={paths.dashboard}>LAUNCH APP</a></header>
- <article><div className="copy"><b>GENESIS</b><h1>{brand.world}</h1><h3>{brand.slogan}</h3><p>{brand.mission}</p>
- <a className="primary" href={paths.dashboard}>ENTER {brand.world}</a><a className="btn" href={paths.map}>EXPLORE WORLD　↗</a></div></article>
- <Contract/><Stats w={w}/><footer>{['Autonomous Intelligence','Digital Society','Agent Economy'].map((l,i)=><a key={l} style={{backgroundPosition:'center,'+'center '+i*50+'%'}} href={link([1,2,4][i])}><small>0{i+1}　/　GENESIS</small>{l}<span>↗</span></a>)}</footer></main>
-}
 const route=()=>tabs[+location.hash.slice(1)]?+location.hash.slice(1):0
 function App(){
  const [quality,setQuality]=useState(localStorage.quality||'HIGH')
@@ -65,7 +59,7 @@ function App(){
  }catch{status(false);say('Connection interrupted · retrying')}
  },[])
  useEffect(()=>{send();const timer=setInterval(()=>send(),10000);window.onhashchange=()=>{go(route());say('')};return ()=>{clearInterval(timer);window.onhashchange=null}},[send])
- if(location.pathname==='/')return <Home w={w}/>
+
  if(!w)return <p>{notice||'Connecting to Aureon…'}</p>
  let a=w.agents[selected],picker=<select value={selected} onChange={e=>select(+e.target.value)}>{w.agents.map((b,k)=><option key={b.name} value={k}>{b.name} · {jobs[b.job]}</option>)}</select>
  const pick=k=>{location.hash=String([9,5,1,3,2,10,4,7,3,6,8,4][k])}
@@ -100,6 +94,6 @@ if(redirect)location.replace(redirect)
 else{
  document.title=brand.world+' · '+(location.pathname.startsWith(paths.nation)?brand.nation:brand.slogan)
  createRoot(document.getElementById('root')!).render(
-  [paths.home,paths.play].includes(location.pathname)?<App/>:<Portal contract={<Contract currency="national"/>}/>
+  location.pathname===paths.play?<App/>:<Portal contract={<Contract currency="national"/>}/>
  )
 }
