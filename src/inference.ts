@@ -1,4 +1,4 @@
-let model
+let model:import("@huggingface/transformers").TextGenerationPipeline
 async function ask(system,message){
  const progress=value=>self.postMessage({progress:value})
   if(!model){

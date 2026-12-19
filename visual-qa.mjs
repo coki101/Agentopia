@@ -14,6 +14,7 @@ await service.register(import('@fastify/static'),{root:process.cwd()+'/dist'})
 service.get('/app',(_,r)=>r.sendFile('index.html'))
 browser=await puppeteer.launch({args:[...chromium.args,'--enable-unsafe-swiftshader'],executablePath:await chromium.executablePath(),headless:true,protocolTimeout:90000})
 const p=await browser.newPage()
+await p.evaluateOnNewDocument(()=>{localStorage.quality='BALANCED'})
 const now=Math.floor(Date.now()/60000)
 const w=genesis(now-7);advance(w,now)
 p.on('pageerror',e=>{errors.push(e.message);console.log('Page error',e.message)})
@@ -23,7 +24,7 @@ service.post('/state',async()=>({...w,me:{tag:'QA',credits:30,blocked:[]}}))
 await service.listen({host:'127.0.0.1',port:4317})
 const lint=spawnSync('node_modules/.bin/biome',['lint','src','--reporter=json','--max-diagnostics=200'],{encoding:'utf8',maxBuffer:8000000})
 try{const diagnostics=JSON.parse(lint.stdout).diagnostics.filter(d=>d.severity==='error')
-console.log('Lint details',JSON.stringify(Object.groupBy(diagnostics.map(d=>d.category),v=>v)).replace(/:\[.*?\]/g,''))
+console.log('Lint details',JSON.stringify(diagnostics.map(d=>[d.location.path.file,d.category,d.location.span])))
 writeFileSync(out+'/lint.json',JSON.stringify(diagnostics.map(d=>[d.location.path.file,d.category,d.location.span])))}catch{}
 for(const path of ['/','/app']){
  const start=Date.now()
@@ -31,6 +32,7 @@ for(const path of ['/','/app']){
  await p.goto('http://127.0.0.1:4317'+path,{timeout:100000})
  console.log('Route',p.url(),await p.evaluate(()=>document.body.innerText.slice(0,130)))
  await p.waitForSelector(path==='/'?'footer':'.world',{timeout:100000})
+ console.log('Mounted',path)
  await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getTiming().iterations===1).forEach(a=>a.finish()))
  const ms=Date.now()-start
  for(const [width,height] of [[1920,1080],[1366,768],[2560,1440],[3840,2160],[2520,1080],[820,1180],[390,844]]){

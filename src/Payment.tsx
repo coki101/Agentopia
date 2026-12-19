@@ -48,9 +48,9 @@ export default function Payment({address}){
  }
  return <section className="pay"><b>SOLANA MAINNET · REAL SOL</b><h3>Wallet transfer</h3>
  <p>Separate from simulation credits. Transfers are irreversible. Verify the full recipient in Phantom.</p>
- {signature?<><a href={'https://explorer.solana.com/tx/'+signature}>View receipt ↗ {signature}</a><button disabled={busy} onClick={()=>run(async()=>{
+ {signature?<><a href={'https://explorer.solana.com/tx/'+signature}>View receipt ↗ {signature}</a><button type="button" disabled={busy} onClick={()=>run(async()=>{
  const [s]=await rpc('getSignatureStatuses',[signature],{searchTransactionHistory:true})
  msg(!s?'Pending or unknown':s.err?'Failed':s.confirmationStatus)
- })}>Check status</button></>:quote?<><p>From {address}</p><p>To {quote.to}</p><p>Amount {sol(quote.amount)} SOL · Fee {sol(quote.fee)} SOL</p><h3>Total {sol(BigInt(quote.amount)+BigInt(quote.fee))} SOL</h3><button disabled={busy} onClick={()=>set(null)}>Cancel</button><button disabled={busy} onClick={()=>run(submit)}>Review and approve in Phantom</button></>:<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;run(()=>prepare(form))}}><input name="recipient" placeholder="Recipient wallet · full address" required maxLength={44} disabled={busy}/><input name="amount" inputMode="decimal" placeholder="Amount in SOL" required disabled={busy}/><button disabled={busy}>Simulate & review</button></form>}
+ })}>Check status</button></>:quote?<><p>From {address}</p><p>To {quote.to}</p><p>Amount {sol(quote.amount)} SOL · Fee {sol(quote.fee)} SOL</p><h3>Total {sol(BigInt(quote.amount)+BigInt(quote.fee))} SOL</h3><button type="button" disabled={busy} onClick={()=>set(null)}>Cancel</button><button type="button" disabled={busy} onClick={()=>run(submit)}>Review and approve in Phantom</button></>:<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;run(()=>prepare(form))}}><input name="recipient" placeholder="Recipient wallet · full address" required maxLength={44} disabled={busy}/><input name="amount" inputMode="decimal" placeholder="Amount in SOL" required disabled={busy}/><button type="submit" disabled={busy}>Simulate & review</button></form>}
  <p role="status">{busy?'Waiting…':notice}</p></section>
 }

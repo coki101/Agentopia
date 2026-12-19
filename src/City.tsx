@@ -13,15 +13,16 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const command=control||local
  useEffect(()=>{
  const el=host.current
- let renderer
+ let renderer:T.WebGLRenderer
  try{renderer=new T.WebGLRenderer({antialias:quality!=='PERFORMANCE',powerPreference:'high-performance'})}catch{fail(true);return}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.05,350),V=T.Vector3
  const sky=0x516a90,high=['HIGH','ULTRA'].includes(quality)
  const canvas=renderer.domElement;el.append(canvas)
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
  renderer.shadowMap.enabled=high;renderer.shadowMap.type=T.PCFSoftShadowMap
- const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pm.fromScene(room,.05)
- scene.environment=env.texture;scene.environmentIntensity=.82;room.dispose();pm.dispose()
+ let env:T.WebGLRenderTarget
+ if(high){const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();env=pm.fromScene(room,.05)
+ scene.environment=env.texture;scene.environmentIntensity=.82;room.dispose();pm.dispose()}
  scene.background=new T.Color(avatar?0x101c27:sky);scene.fog=new T.FogExp2(sky,.009)
  const sun=new T.DirectionalLight(0xffdec1,2.1);sun.position.set(-23,32,14);sun.castShadow=high
  Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.1,far:110});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(quality==='ULTRA'?2048:1024);sun.shadow.normalBias=.035
@@ -155,10 +156,10 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  for(let i=0;i<5;i++){
  const car=new T.Group();scene.add(car)
  const body=put(car,shell([[-1.45,.17],[-1.18,.54],[.98,.54],[1.42,.24]],20),white);body.rotation.z=Math.PI/2
- const window=put(car,shell([[-1.26,.4],[-1,.55],[1,.55],[1.23,.38]],16),glaze);window.rotation.z=Math.PI/2;window.scale.x=.52
+ const glazing=put(car,shell([[-1.26,.4],[-1,.55],[1,.55],[1.23,.38]],16),glaze);glazing.rotation.z=Math.PI/2;glazing.scale.x=.52
  flare(car,1.32,0,0,1.42);shuttles.push(car)
  }
- for(let i=0;i<7;i++){const p=new T.PointLight(0xffbf73,45,11);p.position.set(plots[i][0]+2,2,plots[i][1]+4);scene.add(p)}
+ for(let i=0;i<(high?7:1);i++){const p=new T.PointLight(0xffbf73,45,11);p.position.set(plots[i][0]+2,2,plots[i][1]+4);scene.add(p)}
  }
  let flight=null,follow=false,frame=0,last=0,t=0,sample=0
  command.current=(name,id)=>{
@@ -173,7 +174,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const resize=()=>{const w=el.clientWidth||1,h=el.clientHeight||1
  camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,({ULTRA:2,HIGH:1.45,BALANCED:1,PERFORMANCE:.72})[quality]));renderer.setSize(w,h,false)}
  const ro=new ResizeObserver(resize);ro.observe(el);resize()
- let down
+ let down:number[]
  canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]}
  canvas.onclick=e=>{
  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||avatar)return
@@ -184,12 +185,12 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  hit=hit.parent}
  }
  renderer.setAnimationLoop(ms=>{
- if(document.hidden||ms-last<15)return
+ if(document.hidden||ms-last<(high?15:32))return
  if(!live.current.paused)t+=Math.min(.1,(ms-last)/1000)
  last=ms
- if(++frame&&ms-sample>=2000){el.dataset.fps=String(Math.round(frame*1000/(ms-sample)));frame=0;sample=ms}
+ frame++;if(ms-sample>=2000){el.dataset.fps=String(Math.round(frame*1000/(ms-sample)));frame=0;sample=ms}
  shuttles.forEach((car,i)=>{const a=t*.22-i*.108;car.position.set(28*Math.sin(a),3.97,19*Math.cos(a)+1);car.rotation.y=Math.atan2(19*Math.sin(a),28*Math.cos(a))})
- rings.forEach(o=>o.rotation.y+=live.current.paused?0:.002)
+ rings.forEach(o=>{o.rotation.y+=live.current.paused?0:.002})
  live.current.agents.forEach((a,i)=>{
  if(!people[i]){const p=resident(a.color,avatar);people.push(p);scene.add(p.root);pickables.push(p.root);p.root.userData.agent=i}
  const p=people[i]
@@ -216,7 +217,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  button.style.left=50+50*p.x+'%';button.style.top=50-50*p.y+'%'
  }
  })
- return ()=>{renderer.setAnimationLoop(null);ro.disconnect();orbit.dispose();scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>resources.add(m));if(o.isInstancedMesh)o.dispose()});resources.forEach(m=>m.dispose());sun.shadow.dispose();env.dispose();renderer.dispose();el.replaceChildren()}
- },[avatar,quality])
- return <><div className="city" ref={host}/>{failed?<div className="fallback">WebGL unavailable{!avatar&&sites.map((s,k)=><button key={s} onClick={()=>onPick(k)}>{s}</button>)}</div>:!avatar&&<div className="lenses">{['Orbit','Aerial','Street','Follow','Core'].map(name=><button key={name} className={mode===name?'active':''} onClick={()=>command.current(name)}>{name}</button>)}</div>}</>
+ return ()=>{renderer.setAnimationLoop(null);ro.disconnect();orbit.dispose();scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>{resources.add(m)});if(o.isInstancedMesh)o.dispose()});resources.forEach(m=>m.dispose());sun.shadow.dispose();env?.dispose();renderer.dispose();el.replaceChildren()}
+ },[avatar,quality,command])
+ return <><div className="city" ref={host}/>{failed?<div className="fallback">WebGL unavailable{!avatar&&sites.map((s,k)=><button type="button" key={s} onClick={()=>onPick(k)}>{s}</button>)}</div>:!avatar&&<div className="lenses">{['Orbit','Aerial','Street','Follow','Core'].map(name=><button type="button" key={name} className={mode===name?'active':''} onClick={()=>command.current(name)}>{name}</button>)}</div>}</>
 }

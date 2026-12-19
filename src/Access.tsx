@@ -30,13 +30,13 @@ export function Wallet({w,refresh}){
  }
  }catch(e){msg(e.message||'Cancelled')}finally{lock(false)}
  }
- return <div className="wallet">{w.wallet&&<button disabled={busy} onClick={()=>run('read')}>Mainnet · Balance & history</button>}<button disabled={busy} onClick={()=>run(w.wallet?'exit':'login')}>{busy?'Pending…':w.wallet?'Sign out '+w.wallet.slice(0,5)+'…':'Sign in · Phantom'}</button>
+ return <div className="wallet">{w.wallet&&<button type="button" disabled={busy} onClick={()=>run('read')}>Mainnet · Balance & history</button>}<button type="button" disabled={busy} onClick={()=>run(w.wallet?'exit':'login')}>{busy?'Pending…':w.wallet?'Sign out '+w.wallet.slice(0,5)+'…':'Sign in · Phantom'}</button>
  {error&&<p role="alert">{error}</p>}
- {info&&info.address===w.wallet&&<section><button onClick={()=>set(null)}>Close</button><h3>{info.sol} SOL · Mainnet</h3><a href={'https://explorer.solana.com/address/'+info.address}>{info.address} ↗</a>
+ {info&&info.address===w.wallet&&<section><button type="button" onClick={()=>set(null)}>Close</button><h3>{info.sol} SOL · Mainnet</h3><a href={'https://explorer.solana.com/address/'+info.address}>{info.address} ↗</a>
  {info.recent?.map(t=><p key={t.signature}><a href={'https://explorer.solana.com/tx/'+t.signature}>{t.signature.slice(0,18)}… · {t.failed?'Failed':'Success'} ↗</a></p>)}
  {!info.recent?.length&&<p>{info.recent?'No recent transactions':'History unavailable'}</p>}</section>}</div>
 }
-let worker,active=false
+let worker:Worker,active=false
 async function local(a,job,message,progress){
  const LM=(window as Window & {LanguageModel?:any}).LanguageModel
  if(LM&&await LM.availability()!=='unavailable'){
@@ -64,7 +64,7 @@ export function Talk({a,job,id,w}){
  const [busy,lock]=useState(false),[reply,set]=useState(''),[cloud,choose]=useState(false)
  return <details><summary>Generative AI · Talk to {a.name}</summary><p>Private session · Local generation may download hundreds of MB on first use. AI responses can be inaccurate.</p>
  {w.enabled&&w.wallet&&<label><input type="checkbox" checked={cloud} onChange={e=>choose(e.target.checked)}/> Send this question and public agent memories to the cloud model</label>}
- {cloud&&w.wallet&&w.enabled&&a.creator===w.me.tag&&<button disabled={busy||!!a.nextAction} onClick={async()=>{
+ {cloud&&w.wallet&&w.enabled&&a.creator===w.me.tag&&<button type="button" disabled={busy||!!a.nextAction} onClick={async()=>{
  lock(true)
  try{set((await api({op:'plan',id,message:'plan'})).answer)}catch(e){set(e.message)}finally{lock(false)}
  }}>Let cloud AI choose next tick · work, rest or socialize</button>}
@@ -75,5 +75,5 @@ export function Talk({a,job,id,w}){
  const answer=remote?(await api({op:'ask',id,message})).answer:await local(a,job,message,set)
  set((remote?'Cloud AI':'Local AI')+' / '+a.name+' · '+answer)
  }catch(e){set('Generation unavailable · '+e.message)}finally{lock(false)}
- }}><input name="question" maxLength={300} required placeholder="Ask about a recent memory"/><button disabled={busy}>{cloud&&w.wallet&&w.enabled?'Ask cloud AI':'Load & ask local AI'}</button></form><p aria-live="polite">{reply}</p><div><b>WORLD LOG · LATEST VERIFIED SIMULATION EVENTS</b>{a.memory.slice(0,3).map((line,i)=><p key={i}>{line}</p>)}</div></details>
+ }}><input name="question" maxLength={300} required placeholder="Ask about a recent memory"/><button type="submit" disabled={busy}>{cloud&&w.wallet&&w.enabled?'Ask cloud AI':'Load & ask local AI'}</button></form><p aria-live="polite">{reply}</p><div><b>WORLD LOG · LATEST VERIFIED SIMULATION EVENTS</b>{a.memory.slice(0,3).map(line=><p key={line}>{line}</p>)}</div></details>
 }
