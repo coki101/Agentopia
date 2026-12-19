@@ -82,3 +82,22 @@ test('server neural action expires after one cycle',()=>{
  advance(w,2)
  assert.doesNotMatch(a.memory[0],/MiniLM/)
 })
+
+import {spawn,move,vehicles} from './motion.mjs'
+test('walk stops before a building and turns, altitude is bounded for both aircraft',()=>{
+ for(const mode of vehicles){
+ const s=spawn(mode)
+ for(let j=0;j<70;j++)move(s,new Set(['KeyW']),.1,[[-5,0]],[30])
+ assert.ok(s.z>12&&s.z<16)
+ for(let j=0;j<120;j++)move(s,new Set(['KeyE','KeyD']),.1,[],[])
+ assert.equal(s.y,mode==='Walk'?0:42)
+ assert.ok(s.yaw>0)
+ for(let j=0;j<120;j++)move(s,new Set(['KeyQ']),.1,[],[])
+ assert.equal(s.y,mode==='Walk'?0:mode==='Drone'?5.7:6)
+ }
+})
+test('speed boost cannot exit city',()=>{
+ const s=spawn('Skycar')
+ for(let j=0;j<90;j++)move(s,new Set(['Shift','KeyW']),.15,[],[])
+ assert.ok(s.z<-37&&Math.hypot(s.x,s.z)<39)
+})

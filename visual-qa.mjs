@@ -72,10 +72,23 @@ await p.setViewport({width:1366,height:768})
 for(const i of [1,2,3,4,5,6,7,8,9,10,11,0]){
  await p.click('aside a[href="#'+i+'"]')
  await p.waitForSelector(i?'.view h2':'.deck',{timeout:60000})
+ if([1,6,9].includes(i))await p.screenshot({path:out+'/section'+i+'.jpg',type:'jpeg',quality:90})
 }
 await p.click('.lenses button:nth-child(2)')
 await p.waitForSelector('.city[data-fps]')
 await p.screenshot({path:out+'/orbit.jpg',type:'jpeg',quality:92})
+for(const [i,name] of ['walk','skycar','drone'].entries()){
+ await p.click('.travel button:nth-child('+(i+1)+')')
+ await p.waitForSelector('.cockpit output')
+ await p.keyboard.down('w')
+ if(i)await p.keyboard.down('e')
+ await p.waitForFunction(i=>{const el=document.querySelector('.cockpit output');return +el.dataset.distance>.25&&(!i||+el.dataset.alt>(i===1?10:15))},{timeout:50000},i)
+ await p.keyboard.up('w');await p.keyboard.up('e')
+ console.log('Travel verified',name,await p.$eval('.cockpit output',el=>el.textContent))
+ await p.screenshot({path:out+'/'+name+'.jpg',type:'jpeg',quality:90})
+}
+await p.keyboard.press('Escape')
+await p.waitForSelector('.cockpit',{hidden:true})
 await p.click('.districts button:nth-child(3)')
 await p.waitForSelector('.districts button:nth-child(3).active')
 await p.click('.actions a[href="#6"]')

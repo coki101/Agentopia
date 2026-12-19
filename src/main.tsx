@@ -71,7 +71,7 @@ function App(){
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));send(i===3?{...d,op:'create',job:+d.job,color}:{op:'say',message:d.message,id:selected});e.target.reset()
  }
  return <Command {...{tabs,i,w,online,logo}} wallet={<Wallet w={w} refresh={send}/>}>
- {i===0?<World {...{w,selected,select,paused,quality,pick,online}}/>:<section className={"view module"+i} key={i}><b>GENESIS　 /　 {w.me.credits} CR</b><h2><Icon n={i}/>{tabs[i]}</h2>{notice&&<p role="status">{notice}</p>}
+ {i===0?<World {...{w,selected,select,paused,quality,pick,online}}/>:<section className={"view module"+i} key={i}><div className="moduleTitle"><Icon n={i===12?3:i===13?7:i}/><div><b>GENESIS　 /　 {String(i).padStart(2,'0')}</b><h2>{tabs[i]}</h2><small>{['',w.agents.length+' residents',w.chat.length+' public messages','Design a new resident',w.tasks.length+' orders','Wallet and simulation credits',a.memory.length+' memories · '+a.name,w.events.length+' recent decisions',w.wallet?'Wallet verified':'Guest access',w.agents.length+' active profiles','Resident identity','Rendering and sound','System architecture','Development'][i]}</small></div><strong>{w.me.credits} CR</strong></div>{notice&&<p role="status">{notice}</p>}
  {[1,2,4,6].includes(i)&&picker}
  {[1,2,4].includes(i)&&<Directory {...{w,select,selected,i}}/>}
  {i===6&&<Archive a={a} key={selected}/>}

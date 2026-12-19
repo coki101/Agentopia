@@ -84,3 +84,45 @@ button,input,select,.actions a{transition:border-color .2s,box-shadow .2s}
 @media(min-width:951px){main .brand img{height:5.25dvh}aside .brand img{height:8.7vh}.copy h1{font-size:5.25vw}.copy h3{font-size:1.01vw}.copy p{font-size:1.27vw}.copy a{font-size:.94vw}.world .lenses button{padding-inline:.88em}}
 @media(max-width:950px){.copy h1{transform:none}.view .pay{padding:1em}.wallet .fundLink+button{font-size:0}.wallet .fundLink+button:after{content:"History";font-size:11px}.view .receive svg{max-width:100%}}
 .pay .receive svg{height:168px;width:168px;background:white;border-radius:8px}.view .pay .wallet button{color:var(--ice)}
+.relic{display:inline-block;vertical-align:middle;flex:none;width:1.75em;height:1.75em;background:url(/relics.png) 0 0/400% 300% no-repeat;filter:drop-shadow(0 3px 4px #0009)}
+aside a:not(.brand){gap:.7em;padding-left:.72vw;font-size:.95em}
+aside .relic{width:2.17em;height:2.17em;transition:transform .25s}
+aside a:hover .relic{transform:translateY(-2px) scale(1.09)}
+.command header .relic,.stats .relic{margin-right:.5em}
+.view{padding:1.8vw 3vw 5vw;background:radial-gradient(ellipse at 82% 0,#17334555,transparent 65%),#060e19}
+.moduleTitle{isolation:isolate;position:relative;display:flex;align-items:center;gap:1.65em;margin:0 0 1.65em;padding:1.25em 2em;border-radius:1em;border:1px solid #a3d8e950;overflow:hidden;background:linear-gradient(95deg,#0b1a2a 12%,#0a1c30e8 40%,#10172248),url(/genesis-vista.png) center 44%/cover;box-shadow:0 12px 34px #0005,inset 0 1px #fff3}
+.moduleTitle .relic{width:6.7em;height:6.7em;filter:drop-shadow(0 10px 6px #0008) drop-shadow(0 0 17px #49bde652)}
+.moduleTitle b{font-size:.75em;letter-spacing:.25em}
+.moduleTitle h2{margin:.06em 0;font-size:2.2em;line-height:1.2}
+.moduleTitle small{color:#bed3e5}
+.moduleTitle strong{margin-left:auto;background:#061221dd;color:#ffdd9e;border:1px solid #ffd18170;border-radius:2em;padding:.6em 1.2em;white-space:nowrap}
+.view h3{font-size:1.1em;letter-spacing:.065em}
+.view .directory button{position:relative;background:radial-gradient(ellipse at 35% 12%,#294963,#0e1e30 70%);border-radius:1em;transition:.24s;overflow:hidden}
+.directory button:hover{transform:translateY(-4px)}
+.directory button.active{border-color:var(--ice);box-shadow:inset 0 -3px var(--ice)}
+.directory .relic{width:3.3em;height:3.3em}
+.directory meter{width:4em;position:absolute;right:1em;top:2.2em;accent-color:cyan}
+.directory meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#1d8fba,#6dfaff)}
+.skyline{height:clamp(170px,24vh,380px);max-width:48em;margin:auto;cursor:pointer}
+.skyline canvas{width:100%;height:100%}
+.bars button{min-width:5.4em;font-size:.85em}
+.bars button i{display:none}
+.archive{border:1px solid #336079;background:radial-gradient(circle at 21% 50%,#14516e,#081522 44%);padding:1em;margin-block:1em;border-radius:1em}
+.archive .node{background:radial-gradient(circle at 30% 25%,white,#5dfcff 28%,#016493 75%);box-shadow:0 0 12px #00ecff99}
+.module7 p:has(time),.module6 p:has(time){border-left:3px solid #4befee;padding:.9em 1.4em;margin:.48em 0}
+.view time{margin-right:1em}
+.travel,.cockpit{position:absolute;z-index:3;right:1.5%;display:flex;align-items:center;gap:.3em;padding:.34em;background:#071420e8;border:1px solid #a9d8ee66;border-radius:.85em;box-shadow:0 5px 16px #02081570;backdrop-filter:blur(14px)}
+.travel{top:2%}
+.travel button,.leave,.pad button{border:1px solid #b1dbf032;background:linear-gradient(#1b384e,#0b1a28);color:#edfbff;font-weight:690}
+.travel button[aria-pressed=true],.pad button:active{color:#02182b;background:linear-gradient(#9bfbff,#38c9ec);text-shadow:none}
+.cockpit{top:14%;flex-direction:column;align-items:end;pointer-events:none;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0}
+.cockpit output,.cockpit small{padding:.52em .9em;background:#03101fdb;border-radius:.5em;max-width:18em;line-height:1.5;text-align:right}
+.cockpit output{font:600 .94em monospace;color:#78f3ff}
+.cockpit button{pointer-events:auto}
+.world:has(.cockpit) .map,.world:has(.cockpit) .lenses{display:none}
+.pad{display:grid;grid-template-columns:repeat(3,3.3em);gap:.32em;position:absolute;top:calc(100% + .6em);touch-action:none;user-select:none}
+.pad button{touch-action:none;padding:0;height:3.2em;user-select:none;-webkit-touch-callout:none}
+.pad button:nth-child(8){grid-column:3}
+@media(min-width:951px) and (max-height:820px){.pad{grid-template-columns:repeat(3,2.9em)}.pad button{height:2.6em}}
+@media(max-width:950px){.view{padding:1em}.moduleTitle{gap:.8em;padding:1.15em .7em}.moduleTitle .relic{width:4.7em;height:4.7em}.moduleTitle h2{font-size:1.45em}.moduleTitle strong{font-size:.85em;padding:.5em}.travel{top:15%;right:2%}.cockpit{top:28%;right:2%}.cockpit small{display:none}.pad{grid-template-columns:repeat(3,42px)}.pad button{height:42px}.world:has(.cockpit){min-height:388px}aside a:not(.brand){gap:.6em;padding:6px 12px}.world:has(.cockpit) .stamp{font-size:11px}}
+@media(max-height:610px) and (min-width:951px){.cockpit small{display:none}.pad button{height:2em}}

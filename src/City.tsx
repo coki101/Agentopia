@@ -1,3 +1,5 @@
+import {pilot} from './Pilot'
+import {vehicles} from '../motion.mjs'
 import {dusk} from './Dusk'
 import React,{useEffect,useRef,useState} from 'react'
 import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
@@ -12,6 +14,7 @@ const zonePlot=[0,2,4,6,8,5]
 export function City({agents,selected=0,onPick=null,onAgent=null,control=null,quality='HIGH',avatar=false,paused=false}){
  const host=useRef(null),live=useRef(null),local=useRef(null),[mode,choose]=useState(control&&window.innerWidth<850?'Vista':'Orbit'),[failed,fail]=useState(false)
  live.current={agents,selected,onPick,onAgent,paused,vista:mode==='Vista'}
+ const keys=useRef(new Set<string>()),output=useRef<HTMLOutputElement>(null)
  const command=control||local
  useEffect(()=>{
  const el=host.current
@@ -206,7 +209,11 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  for(let i=0;i<(high?7:1);i++){const p=new T.PointLight(0xffbf73,45,11);p.position.set(plots[i][0]+2,2,plots[i][1]+4);scene.add(p)}
  }
  let flight=null,follow=false,frame=0,last=0,t=0,sample=0
+ const driver=avatar?null:pilot(scene,camera,canvas,keys.current,output,plots,heights,()=>command.current('Orbit'))
  command.current=(name,id)=>{
+ driver?.start(name)
+ orbit.enabled=!driver?.active()
+ if(driver?.active()){flight=null;follow=false;choose(name);return}
  choose(name);if(name==='Vista'){flight=null;follow=false;return}
  follow=name==='Follow'
  const [x,z]=plots[id??0]
@@ -224,7 +231,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  let down:number[]
  canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]}
  canvas.onclick=e=>{
- if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||avatar)return
+ if(driver?.active()||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||avatar)return
  const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(e.offsetX/el.clientWidth*2-1,1-e.offsetY/el.clientHeight*2),camera)
  let hit=ray.intersectObjects(pickables,true)[0]?.object
  while(hit){if(hit.userData.site!=null)return live.current.onPick?.(hit.userData.site)
@@ -233,6 +240,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  }
  renderer.setAnimationLoop(ms=>{
  if(live.current.vista||document.hidden||ms-last<(high?15:32))return
+ const elapsed=(ms-last)/1000
  if(!live.current.paused)t+=Math.min(.1,(ms-last)/1000)
  last=ms
  if(!sample)sample=ms
@@ -269,16 +277,22 @@ rings.forEach(o=>{o.rotation.y+=live.current.paused?0:.002})
  camera.position.lerpVectors(f.from,f.to,v);orbit.target.lerpVectors(f.old,f.aim,v)
  if(u>=1)flight=null
  }
- orbit.update();if(film)film.draw(t);else renderer.render(scene,camera)
+ if(driver?.active())driver.frame(elapsed);else orbit.update();if(film)film.draw(t);else renderer.render(scene,camera)
  for(const {button,pos} of marks){
  const p=pos.clone().project(camera)
- button.hidden=follow||p.z>1||p.z<0||Math.abs(p.x)>.84||Math.abs(p.y)>.82||camera.position.distanceTo(pos)<6
+ button.hidden=driver?.active()||follow||p.z>1||p.z<0||Math.abs(p.x)>.84||Math.abs(p.y)>.82||camera.position.distanceTo(pos)<6
  button.style.left=50+50*p.x+'%';button.style.top=50-50*p.y+'%'
  }
  })
- return ()=>{renderer.setAnimationLoop(null);ro.disconnect();orbit.dispose();scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>{resources.add(m)});if(o.isInstancedMesh)o.dispose()});resources.forEach(m=>{m.dispose()});sun.shadow.dispose();env?.dispose();renderer.dispose();el.replaceChildren()}
+ return ()=>{renderer.setAnimationLoop(null);driver?.dispose();ro.disconnect();orbit.dispose();scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>{resources.add(m)});if(o.isInstancedMesh)o.dispose()});resources.forEach(m=>{m.dispose()});sun.shadow.dispose();env?.dispose();renderer.dispose();el.replaceChildren()}
  },[avatar,quality,command])
  return <><div className="city" style={{visibility:mode==='Vista'?'hidden':'visible'}} ref={host}/>
+ {!avatar&&!failed&&control&&<nav className="travel" aria-label="Travel mode">{vehicles.map(name=><button type="button" aria-pressed={mode===name} key={name} onClick={()=>command.current(name)}>{name}</button>)}</nav>}
+ {vehicles.includes(mode)&&<div className="cockpit">
+ <output ref={output} aria-live="off"/>
+ <small>W/S move · A/D steer · Drag to look · Shift boost · Space brake {mode!=='Walk'&&'· E/Q altitude'}</small>
+ <button type="button" className="leave" onClick={()=>command.current('Orbit')}>Exit ×</button>
+ <div className="pad">{[['KeyA','↶','Left'],['KeyW','▲','Forward'],['KeyD','↷','Right'],['Space','■','Brake'],['KeyS','▼','Reverse'],['Shift','»','Boost'],...(mode==='Walk'?[]:[['KeyE','＋','Ascend'],['KeyQ','−','Descend']])].map(([key,label,desc])=><button type="button" aria-label={desc} key={key} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);keys.current.add(key)}} onLostPointerCapture={()=>keys.current.delete(key)} onPointerUp={()=>keys.current.delete(key)} onPointerCancel={()=>keys.current.delete(key)}>{label}</button>)}</div></div>}
  {mode==='Vista'&&<div className="panorama">
  <img src="/genesis-vista.png" alt="Illustrated overview of Genesis at dusk" onError={()=>choose('Orbit')}/>
  {[[0,67,26],[2,18,31],[3,15,62],[4,56,70],[5,87,35],[6,84,54],[7,33,49],[8,39,36]].map(([i,x,y])=><button type="button" className="pin" key={i} style={{left:x+'%',top:y+'%'}} onClick={()=>onPick(i)}>{sites[i]}</button>)}

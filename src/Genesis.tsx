@@ -17,7 +17,8 @@ const paths=[
 'M8 8h13v13H8ZM16 8V3H3v13h5','M3 4h18v16H3ZM7 11l4 4 6-7',
 'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5M3 3l6 6m6 6 6 6M21 3l-6 6M9 15l-6 6',
 'M13 1 3 14h8l-1 9 11-14h-9Z','M3 14l9-10 9 10M3 21l9-10 9 10']
-export function Icon({n}){return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round"><path d={paths[n]||paths[0]}/></svg>}
+export function Icon({n}){if(n>=0&&n<12)return <span aria-hidden="true" className="relic" style={{backgroundPosition:(n%4)*100/3+'% '+Math.floor(n/4)*50+'%'}}/>
+return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round"><path d={paths[n]||paths[0]}/></svg>}
 export function Command({tabs,i,w,online,logo,wallet,children}){
  return <div className="command"><aside>{logo}{tabs.slice(0,12).map((l,k)=><a key={l} className={i===k?'active':''} href={'#'+k}><Icon n={k}/>{l}</a>)}</aside>
  <header><a href="/">AGENTOPIA <span>/　GENESIS WORLD</span></a><b>{online?'WORLD SIMULATION':'OFFLINE'}</b><span><Icon n={2}/>{w.agents.length} agents</span><time>{new Date(w.tick*60000).toISOString().slice(11,16)} UTC</time>{wallet}{document.fullscreenEnabled&&<button type="button" aria-label="Fullscreen" onClick={()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}><Icon n={14}/></button>}</header>{children}</div>

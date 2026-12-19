@@ -19,3 +19,7 @@ Vista is an illustrated interactive map. Choose Orbit, Aerial, Street, Follow or
 ## Genesis Orbit
 Desktop opens the live WebGL scene. Small screens open Vista to conserve GPU time. High and Ultra use environment reflections, planar reflections and bloom when floating point render targets are supported. The generated environment is an LDR panorama. Vista remains illustrated. The stylized residents and geometry are not photorealistic scans.
 Economy uses Phantom for native SOL only. Receive displays an address-only QR for the authenticated public key. Send requires simulation and wallet approval. If the wallet response is uncertain, check account history before starting another transaction. Session storage remembers the pending state or signature within the tab. No private keys are stored.
+
+## Explore
+Select Walk, Skycar or Drone in World. Each selection starts a fresh local trip. W/S or up/down for thrust, A/D or left/right to steer. Hold Shift to accelerate or Space to brake. Drag to aim. E/Q changes flight altitude. Touch buttons support simultaneous presses. Escape or Exit returns to orbit. Range is limited to 39 m from centre and altitude to 42 m. Physics uses conservative clearance for primary sites, not mesh collision against every prop or moving agent. Travel does not change wallets or agent progression.
+Section icons are original transparent renders. Economy and Analytics chart up to 12 residents at a time in WebGL with full HTML values below.
