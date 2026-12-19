@@ -1,4 +1,5 @@
 // Exercises the original route callbacks offline. SQL here is a scoped in-memory double.
+import {brand} from '../../../src/config/brand.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -33,7 +34,7 @@ function fixture(){
   }
   throw Error('Unexpected query')
  }
- const scope={app:{post:(route,...args)=>routes[route]=args.at(-1)},db,process:{env:{RENDER:true,RENDER_EXTERNAL_URL:origin}},Buffer,bs58,randomBytes,createHash,...identity,...engine,change:async fn=>fn(w),ready:()=>false,modelState:'offline',enabled:false,fetch:()=>{throw Error('Network disabled')}}
+ const scope={brand,app:{post:(route,...args)=>routes[route]=args.at(-1)},db,process:{env:{RENDER:true,RENDER_EXTERNAL_URL:origin}},Buffer,bs58,randomBytes,createHash,...identity,...engine,change:async fn=>fn(w),ready:()=>false,modelState:'offline',enabled:false,fetch:()=>{throw Error('Network disabled')}}
  // Execute only the reviewed handler slices in this pinned checkout, never remote input.
  new Function(...Object.keys(scope),js)(...Object.values(scope))
  const req=async(path,body,cookie='',extra={})=>{
