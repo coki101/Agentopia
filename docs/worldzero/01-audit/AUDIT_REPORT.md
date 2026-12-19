@@ -2,6 +2,8 @@
 
 19 diciembre 2026 · [Agentopia a4c7004](https://github.com/coki101/Agentopia/tree/a4c700458e2aaf73e7073aa86e19b89a7458923e) · Horas UTC
 
+> **Actualización posterior** · [Revisión vigente y evidencias](FOLLOW_UP.md) · 21 capturas de siete tamaños, 22/22 pruebas, compilación visual repetida. Siguen pendientes la etiqueta, Vite limpio y controles de seguridad integrales. Los datos siguientes conservan el corte inicial.
+
 ## WORLDZERO GENESIS V1.0 — PHASE 01
 
 **PARTIAL**. Se preservó Agentopia sin migrar la aplicación. La base es el commit desplegado a4c700458e2aaf73e7073aa86e19b89a7458923e de [main](https://github.com/coki101/Agentopia/tree/a4c700458e2aaf73e7073aa86e19b89a7458923e). La [rama de recuperación](https://github.com/coki101/Agentopia/tree/backup/agentopia-pre-worldzero) coincide. La etiqueta de recuperación queda bloqueada. La copia de PostgreSQL 18.7 se restauró y leyó sin conmutar producción. [Procedimiento y límites](BACKUP_AND_RECOVERY.md).
