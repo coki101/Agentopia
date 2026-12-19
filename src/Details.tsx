@@ -19,7 +19,7 @@ export function Activity({w,economy,select}){
  const [k,set]=useState(0),values=w.agents.map(a=>economy?a.credits:a.xp)
  return <section><h3>{economy?'Earned credits':'Work cycles'} · {w.agents[k].name} / {values[k]}</h3>
  <div className="bars">{values.map((v,id)=><button type="button" key={w.agents[id].name} className={k===id?'active':''} title={w.agents[id].name+' · '+v} onClick={()=>set(id)}><span>{v}</span><i style={{height:Math.max(1,118*v/Math.max(1,...values))}}/>{w.agents[id].name}</button>)}</div>
- <a href="#1" onClick={()=>select(k)}>Inspect {w.agents[k].name} ↗</a></section>
+ <button type="button" onClick={()=>{select(k);location.hash="1"}}>Inspect {w.agents[k].name} ↗</button></section>
 }
 export function Timeline({lines}){
  const [q,set]=useState('')

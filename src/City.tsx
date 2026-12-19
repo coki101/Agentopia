@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
 import {shell,resident} from './Model'
 export const sites=['Genesis Tower','Energy Hub','Research District','Agent Factory','Civic Plaza','Residential District','Commerce District','Transit Hub','Innovation District','Memory Archive','Security Center','Mission Center']
-export const plots=[[5,-11],[-28,-11],[-19,-7],[-15,9],[1,8],[21,-16],[18,3],[15,17],[-7,-18],[-23,20],[27,14],[1,24]]
+export const plots=[[5,-11],[-28,-11],[-19,-7],[-15,9],[1,8],[21,-16],[18,3],[15,17],[-7,-18],[-23,20],[27,14],[-15,26]]
 const heights=[21,7,10,5,4.4,13,7,4.2,9,7,10,5]
 const zonePlot=[0,2,4,6,8,5]
 export function City({agents,selected=0,onPick=null,onAgent=null,control=null,quality='HIGH',avatar=false,paused=false}){
@@ -16,22 +16,22 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  let renderer:T.WebGLRenderer
  try{renderer=new T.WebGLRenderer({antialias:quality!=='PERFORMANCE',powerPreference:'high-performance'})}catch{fail(true);return}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.05,350),V=T.Vector3
- const sky=0x516a90,high=['HIGH','ULTRA'].includes(quality)
+ const sky=0x273b5c,high=['HIGH','ULTRA'].includes(quality)
  const canvas=renderer.domElement;el.append(canvas)
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05
  renderer.shadowMap.enabled=high;renderer.shadowMap.type=T.PCFSoftShadowMap
  let env:T.WebGLRenderTarget
  if(high){const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();env=pm.fromScene(room,.05)
- scene.environment=env.texture;scene.environmentIntensity=.82;room.dispose();pm.dispose()}
+ scene.environment=env.texture;scene.environmentIntensity=.29;room.dispose();pm.dispose()}
  scene.background=new T.Color(avatar?0x101c27:sky);scene.fog=new T.FogExp2(sky,.009)
  const sun=new T.DirectionalLight(0xffdec1,2.1);sun.position.set(-23,32,14);sun.castShadow=high
  Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.1,far:110});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(quality==='ULTRA'?2048:1024);sun.shadow.normalBias=.035
- scene.add(sun,new T.HemisphereLight(0xa6c9ff,0xa88a77,1.3))
+ scene.add(sun,new T.HemisphereLight(0x8db4ff,0x684d49,.62))
  const orbit=new OrbitControls(camera,canvas)
  orbit.maxPolarAngle=1.535;orbit.minDistance=avatar?1.2:1.9;orbit.maxDistance=avatar?5:95;orbit.enableDamping=true
- const home=new V(0,14.4,40),look=new V(0,7.2,0)
+ const home=new V(0,15.4,44),look=new V(0,6.83,0)
  camera.position.copy(avatar?new V(.85,1.27,2.97):home);orbit.target.copy(avatar?new V(0,.92,0):look)
- let seed=94;const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+ let seed=94;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647}
  const resources=new Set<{dispose:()=>void}>(),marks=[],pickables=[],people=[],shuttles=[],rings=[]
  function paint(w,h,fn){
  const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'))
@@ -56,7 +56,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  if(!avatar){
  const backdrop=paint(2048,1024,c=>{
  const g=c.createLinearGradient(0,250,0,570)
- ;['#09162f','#2a4770','#6981a2','#f1b88f','#405678'].forEach((v,i)=>g.addColorStop([0,.45,.69,.8,1][i],v))
+ ;['#09162f','#2a4770','#6981a2','#f1b88f','#405678'].forEach((v,i)=>{g.addColorStop([0,.45,.69,.8,1][i],v)})
  c.fillStyle=g;c.fillRect(0,0,2048,1024)
  for(let i=0;i<420;i++){
  c.fillStyle=rnd()>.5?'#16274610':'#ebc4c611';c.beginPath();c.ellipse(rnd()*2048,350+rnd()*143,10+rnd()*130,1+rnd()*10,rnd()*.1,0,7);c.fill()
@@ -73,17 +73,23 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  c.fillStyle='#132838';c.fillRect(0,0,1024,512)
  for(let y=0;y<n;y++)for(let x=0;x<48;x++){
  const a=x*1024/48,b=y*512/n,h=512/n
- c.fillStyle=rnd()<(warm?.73:.24)?['#faedce','#efb675','#ffc16d','#cd8754'][Math.floor(rnd()*4)]:['#142f49','#405a78','#7e99b2'][Math.floor(rnd()*3)]
+ c.fillStyle=rnd()<(warm?.5:.2)?['#faedce','#efb675','#ffc16d','#cd8754'][Math.floor(rnd()*4)]:['#142f49','#405a78','#7e99b2'][Math.floor(rnd()*3)]
  c.fillRect(a,b,19,h*.87);c.fillStyle='#13203273';c.fillRect(a,b+h*.56,19,h*.31)
  c.fillStyle='#fff7e57a';c.fillRect(a,b,19,1.7)
+ for(let row=0;row<5;row++){
+ const yp=b+row*h/5
+ c.fillStyle='#101829ac';c.fillRect(a,yp,21,Math.max(1,h/50))
+ c.fillStyle=rnd()>.6?'#151d2dcc':'#f8cb767a';c.fillRect(a+2,yp+h*.05,6,h*.104)
+ c.fillStyle='#131b28b8';c.fillRect(a+10,yp,1.8,h*.2)
+ }
  }
  })
- return new T.MeshStandardMaterial({map:m,emissiveMap:m,emissive:0xffffff,emissiveIntensity:warm?.9:.42,metalness:.48,roughness:.21,side:T.DoubleSide})
+ return new T.MeshStandardMaterial({map:m,emissiveMap:m,emissive:0xffffff,emissiveIntensity:warm?.84:.25,metalness:.48,roughness:.21,side:T.DoubleSide})
  }
- const glass=curtain(5,true),glaze=curtain(14,false),shops=curtain(2,true)
+ const glass=curtain(14,true),glaze=curtain(19,false),shops=curtain(3,true)
  const pavement=paint(512,512,c=>{
- c.fillStyle='#687584';c.fillRect(0,0,512,512)
- for(let i=0;i<8;i++)for(let j=0;j<8;j++){c.fillStyle='rgba(200,215,230,'+rnd()*.22+')';c.fillRect(i*64,j*64,63,63)}
+ c.fillStyle='#25364b';c.fillRect(0,0,512,512)
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){c.fillStyle='rgba(98,126,150,'+rnd()*.22+')';c.fillRect(i*64,j*64,63,63)}
  })
  pavement.wrapS=pavement.wrapT=T.RepeatWrapping;pavement.repeat.set(16,16)
  const ground=put(scene,new T.PlaneGeometry(210,210),new T.MeshStandardMaterial({map:pavement,metalness:.46,roughness:.33,bumpMap:pavement,bumpScale:.035}));ground.rotation.x=-Math.PI/2
@@ -103,13 +109,14 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  const u=j/83,r=9*(1-u)**5+2.7*(1-u)+.42,angle=k*Math.PI*.4+3.6*u
  return new V(Math.sin(angle)*r,u*(h-k*.45),Math.cos(angle)*r)
  })
- const rib=tube(group,points,.54,white);rib.scale.y=1
+ const rib=tube(group,points,.38,white);rib.scale.y=1
  tube(group,points.map(p=>new V(p.x*1.065,p.y,p.z*1.065)),.086,light)
  put(group,shell([[h-3-k*.45,.67],[h+.65-k*.45,.018]],16),brass,points.at(-1).x,0,points.at(-1).z)
  }
+ for(let j=1;j<=24;j++){const u=j/26;ring(group,9*(1-u)**5+2.55*(1-u)+.28,u*h,brass,.05)}
  for(let j=0;j<4;j++){const y=1+j*.82,r=10-j*1.45;ring(group,r,y,white,.24);ring(group,r+.21,y,light,.055)}
  ring(group,5.5,h-.2,light,.092)
- for(let j=0;j<16;j++)flare(group,5.5*Math.sin(j*.393),h-.2,5.5*Math.cos(j*.393),1.25)
+ for(let j=0;j<48;j++)flare(group,5.5*Math.sin(j*.131),h-.2,5.5*Math.cos(j*.131),.66)
  }else if(i===4){
  ring(group,4.8,.11,brass,.11);ring(group,4.5,.12,light)
  for(let j=0;j<3;j++){const arc=ring(group,2,2.05,brass,.16);arc.rotation.set(0,j*1.047,.36);rings.push(arc)}
@@ -136,18 +143,32 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  })
 
  // Tree crowns and trunks share instanced draws.
- const count=high?185:95
+ const count=high?185:130
+ const leaves=paint(256,256,c=>{
+ for(let j=0;j<1600;j++){
+ const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*119
+ c.fillStyle=['#354d40','#99a878','#6b7c63','#dad9ad','#506866'][j%5]
+ c.beginPath();c.ellipse(128+r*Math.sin(a),128+r*Math.cos(a),3+rnd()*6,3,rnd()*3,0,Math.PI*2);c.fill()
+ }
+ })
  const trunks=new T.InstancedMesh(shell([[0,.13],[1.84,.045]],7),onyx,count)
- const foliage=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),metal(0xffffff,.82,.02),count*6)
+ const foliage=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.MeshLambertMaterial({map:leaves,side:T.DoubleSide,alphaTest:.45}),count*6)
  const dummy=new T.Object3D();scene.add(trunks,foliage);foliage.castShadow=true
  for(let j=0;j<count;j++){
- const a=j*2.4,r=7+rnd()*27,x=r*Math.sin(a),z=r*Math.cos(a),s=.52+rnd()*.85
+ const a=j*2.4,r=7+rnd()*27,x=r*Math.sin(a),z=r*Math.cos(a),s=Math.abs(x)<5&&z>1?.01:.46+rnd()*.53
  dummy.position.set(x,0,z);dummy.scale.setScalar(s);dummy.updateMatrix();trunks.setMatrixAt(j,dummy.matrix)
  for(let l=0;l<6;l++){
- dummy.position.set(x+Math.sin(l)*s*.49,(1.67+rnd()*.83)*s,z+Math.cos(l)*s*.5);dummy.scale.set(.73*s,.68*s,.71*s);dummy.updateMatrix();foliage.setMatrixAt(j*6+l,dummy.matrix)
- foliage.setColorAt(j*6+l,new T.Color(j%8===0?0xf9aec7:l%2?0x365734:0x527345))
+ dummy.position.set(x+Math.sin(l)*s*.49,(1.67+rnd()*.83)*s,z+Math.cos(l)*s*.5);dummy.rotation.y=l*.61;dummy.scale.set(.89*s,.8*s,.84*s);dummy.updateMatrix();foliage.setMatrixAt(j*6+l,dummy.matrix)
+ foliage.setColorAt(j*6+l,new T.Color(j%8===0?0xf9aec7:l%2?0x759856:0xabbc84))
  }
- if(j%6===0)flare(scene,x,1.3*s,z,1.8)
+ if(s>.1){put(scene,shell([[0,.055],[1.24,.05]],5),brass,x+.71,0,z);flare(scene,x+.71,1.24,z,1.37)}
+ }
+ for(let j=0;j<4;j++){
+ const drone=new T.Group();scene.add(drone)
+ put(drone,shell([[-.17,.23,.55],[0,.49,1.1],[.19,.25,.58],[.25,.04]],12),white)
+ put(drone,shell([[.06,.36,.78],[.22,.21,.42]],10),onyx)
+ for(const side of [-1,1]){const engine=ring(drone,.26,0,blue,.035);engine.position.x=side*.51}
+ drone.userData.air=true;shuttles.push(drone)
  }
  const route=Array.from({length:96},(_,i)=>new V(28*Math.sin(i*Math.PI/48),2.85,19*Math.cos(i*Math.PI/48)+1))
  tube(scene,route,.65,onyx,true)
@@ -171,8 +192,9 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  }
  const manual=()=>{flight=null;follow=false;choose('Orbit')}
  orbit.addEventListener('start',manual)
+ let adaptive=1
  const resize=()=>{const w=el.clientWidth||1,h=el.clientHeight||1
- camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,({ULTRA:2,HIGH:1.45,BALANCED:1,PERFORMANCE:.72})[quality]));renderer.setSize(w,h,false)}
+ camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(adaptive*Math.min(devicePixelRatio,({ULTRA:2,HIGH:1.45,BALANCED:1,PERFORMANCE:.72})[quality]));renderer.setSize(w,h,false)}
  const ro=new ResizeObserver(resize);ro.observe(el);resize()
  let down:number[]
  canvas.onpointerdown=e=>{down=[e.clientX,e.clientY]}
@@ -188,9 +210,21 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  if(document.hidden||ms-last<(high?15:32))return
  if(!live.current.paused)t+=Math.min(.1,(ms-last)/1000)
  last=ms
- frame++;if(ms-sample>=2000){el.dataset.fps=String(Math.round(frame*1000/(ms-sample)));frame=0;sample=ms}
- shuttles.forEach((car,i)=>{const a=t*.22-i*.108;car.position.set(28*Math.sin(a),3.97,19*Math.cos(a)+1);car.rotation.y=Math.atan2(19*Math.sin(a),28*Math.cos(a))})
- rings.forEach(o=>{o.rotation.y+=live.current.paused?0:.002})
+ if(!sample)sample=ms
+ frame++
+ if(ms-sample>=2000){
+ const fps=1000*frame/(ms-sample)
+ el.dataset.fps=fps.toFixed(2)
+ if(quality!=='ULTRA'){
+ const scale=fps<18?Math.max(.5,adaptive*.75):fps>=(high?48:28)?Math.min(1,adaptive+.075):adaptive
+ if(adaptive!==scale){adaptive=scale;resize()}
+ }
+ frame=0;sample=ms
+ }
+ shuttles.forEach((car,i)=>{if(car.userData.air){const angle=t*.17+i*1.6;car.position.set(26*Math.cos(angle),11+2*i+Math.cos(angle*3),17*Math.sin(angle));car.rotation.y=-angle;return}
+ const a=t*.22-(i-4)*.108;car.position.set(28*Math.sin(a),3.97,19*Math.cos(a)+1);car.rotation.y=Math.atan2(19*Math.sin(a),28*Math.cos(a))})
+ sun.intensity=.77+.28*Math.cos(t*.015)
+rings.forEach(o=>{o.rotation.y+=live.current.paused?0:.002})
  live.current.agents.forEach((a,i)=>{
  if(!people[i]){const p=resident(a.color,avatar);people.push(p);scene.add(p.root);pickables.push(p.root);p.root.userData.agent=i}
  const p=people[i]
@@ -217,7 +251,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  button.style.left=50+50*p.x+'%';button.style.top=50-50*p.y+'%'
  }
  })
- return ()=>{renderer.setAnimationLoop(null);ro.disconnect();orbit.dispose();scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>{resources.add(m)});if(o.isInstancedMesh)o.dispose()});resources.forEach(m=>m.dispose());sun.shadow.dispose();env?.dispose();renderer.dispose();el.replaceChildren()}
+ return ()=>{renderer.setAnimationLoop(null);ro.disconnect();orbit.dispose();scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>{resources.add(m)});if(o.isInstancedMesh)o.dispose()});resources.forEach(m=>{m.dispose()});sun.shadow.dispose();env?.dispose();renderer.dispose();el.replaceChildren()}
  },[avatar,quality,command])
  return <><div className="city" ref={host}/>{failed?<div className="fallback">WebGL unavailable{!avatar&&sites.map((s,k)=><button type="button" key={s} onClick={()=>onPick(k)}>{s}</button>)}</div>:!avatar&&<div className="lenses">{['Orbit','Aerial','Street','Follow','Core'].map(name=><button type="button" key={name} className={mode===name?'active':''} onClick={()=>command.current(name)}>{name}</button>)}</div>}</>
 }

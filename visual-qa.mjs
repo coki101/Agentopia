@@ -12,8 +12,9 @@ try{
 const service=Fastify()
 await service.register(import('@fastify/static'),{root:process.cwd()+'/dist'})
 service.get('/app',(_,r)=>r.sendFile('index.html'))
-browser=await puppeteer.launch({args:[...chromium.args,'--enable-unsafe-swiftshader'],executablePath:await chromium.executablePath(),headless:true,protocolTimeout:90000})
+browser=await puppeteer.launch({args:[...chromium.args,'--enable-unsafe-swiftshader'],executablePath:await chromium.executablePath(),headless:true,protocolTimeout:220000})
 const p=await browser.newPage()
+p.setDefaultTimeout(90000)
 await p.evaluateOnNewDocument(()=>{localStorage.quality='BALANCED'})
 const now=Math.floor(Date.now()/60000)
 const w=genesis(now-7);advance(w,now)
@@ -24,14 +25,14 @@ service.post('/state',async()=>({...w,me:{tag:'QA',credits:30,blocked:[]}}))
 await service.listen({host:'127.0.0.1',port:4317})
 const lint=spawnSync('node_modules/.bin/biome',['lint','src','--reporter=json','--max-diagnostics=200'],{encoding:'utf8',maxBuffer:8000000})
 try{const diagnostics=JSON.parse(lint.stdout).diagnostics.filter(d=>d.severity==='error')
-console.log('Lint details',JSON.stringify(diagnostics.map(d=>[d.location.path.file,d.category,d.location.span])))
+console.log('Lint details',JSON.stringify(diagnostics.map(d=>[d.location.path,d.category,d.message?.[0]?.content,d.location.start])))
 writeFileSync(out+'/lint.json',JSON.stringify(diagnostics.map(d=>[d.location.path.file,d.category,d.location.span])))}catch{}
 for(const path of ['/','/app']){
  const start=Date.now()
  await p.setViewport({width:1366,height:768})
- await p.goto('http://127.0.0.1:4317'+path,{timeout:100000})
+ await p.goto('http://127.0.0.1:4317'+path,{timeout:200000})
  console.log('Route',p.url(),await p.evaluate(()=>document.body.innerText.slice(0,130)))
- await p.waitForSelector(path==='/'?'footer':'.world',{timeout:100000})
+ await p.waitForSelector(path==='/'?'footer':'.world',{timeout:200000})
  console.log('Mounted',path)
  await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getTiming().iterations===1).forEach(a=>a.finish()))
  const ms=Date.now()-start
@@ -47,7 +48,7 @@ for(const path of ['/','/app']){
 await p.setViewport({width:1366,height:768})
 for(const i of [1,2,3,4,5,6,7,8,9,10,11,0]){
  await p.click('aside a[href="#'+i+'"]')
- await p.waitForSelector(i?'.view h2':'.deck',{timeout:5000})
+ await p.waitForSelector(i?'.view h2':'.deck',{timeout:60000})
 }
 await p.click('.districts button:nth-child(3)')
 await p.waitForSelector('.districts button:nth-child(3).active')

@@ -28,14 +28,14 @@ export function World({w,selected,select,paused,quality,pick,online}){
  const [district,focus]=useState(0),[building,inspect]=useState(null),[open,toggle]=useState(false),control=useRef(null)
  const a=w.agents[selected],action=a.memory[0]?.split(' · ').slice(1,-1).join(' · ')||'Arriving'
  function choose(k){focus(k);inspect(null);control.current?.('district',buildings[k]);const i=w.agents.findIndex(v=>v.zone===areas[k]);if(i>=0)select(i)}
- function target(id){inspect(id);focus([0,0,2,2,5,4,1,1,3,3,4,5][id]);control.current?.('district',id)}
+ function target(id){toggle(true);inspect(id);focus([0,0,2,2,5,4,1,1,3,3,4,5][id]);control.current?.('district',id)}
  return <div className="deck"><div className="world">
  <City {...{control,paused,quality,selected}} agents={w.agents} onPick={target} onAgent={k=>{select(k);inspect(null);toggle(true)}}/>
  <div className="stamp">{names[district]} District<small><i className={online?'signal':''}/>Simulation {online?'Online':'Offline'}</small></div>
  <div className="map"><svg aria-label="District navigation map" role="img" viewBox="-32 -25 64 54"><g fill="none" stroke="#68849c"><circle r="19"/><circle r="10"/>{buildings.map(id=><path key={id} d={'M0 0L'+plots[id].join(' ')}/>)}</g>{buildings.map((id,k)=><g key={id} transform={'translate('+plots[id].join(' ')+')'}><circle r="5" fill={k===district?'#ffcd76':'#11899b'} stroke="#dafcff"/><foreignObject x="-5" y="-5" width="10" height="10"><button type="button" aria-label={names[k]} onClick={()=>choose(k)}>{k+1}</button></foreignObject></g>)}</svg><div>{names.map((l,k)=><button type="button" key={l} onClick={()=>choose(k)}>{k+1} {l}</button>)}</div></div>
  <button type="button" className="mobileInspect" onClick={()=>toggle(!open)}>{a.name} ◇</button></div>
  <section className={'inspector '+(open?'open':'')}>
- <div className="portrait">{selected!==0&&<City avatar agents={[a]} key={selected}/>}<div><strong>{a.name}</strong><small>{jobs[a.job]}</small></div></div>
+ <div className="portrait">{selected!==0&&<City quality={quality} avatar agents={[a]} key={selected}/>}<div><strong>{a.name}</strong><small>{jobs[a.job]}</small></div></div>
  <div className="readout"><div className="activity" title={action}><i className="signal"/>{action.includes('rested')?'Resting':action.includes('met ')?'Socializing':a.memory.length?'Working':'Arriving'} · {zones[a.zone]}</div>
  <div className="meters">{['Energy','Level','Memory','Contacts'].map((l,k)=><div key={l}><Icon n={[15,16,6,2][k]}/><span>{l}<strong>{[a.energy+'%',1+Math.floor(a.xp/50),a.memory.length,Object.keys(a.friends).length][k]}</strong></span>{!k&&<progress value={a.energy} max="100"/>}</div>)}</div>
  {building!==null?<div className="actions"><button type="button" onClick={()=>pick(building)}>Open {sites[building]}</button><button type="button" onClick={()=>inspect(null)}>Back to agent</button></div>:<div className="actions"><a href="#1">Inspect agent</a><a href="#6">View memory</a></div>}</div></section>

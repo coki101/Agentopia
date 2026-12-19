@@ -21,7 +21,7 @@ function Contract(){
   const controller=new AbortController()
   fetch('/mint',{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():false).then(v=>{setVerified(v===true);setChecking(false)}).catch(()=>{if(!controller.signal.aborted){setVerified(false);setChecking(false)}})
   return ()=>controller.abort()
- },[mint,syntactic])
+ },[syntactic])
  useEffect(()=>{if(copyState==='COPY CA')return;const timer=setTimeout(()=>setCopyState('COPY CA'),2400);return ()=>clearTimeout(timer)},[copyState])
  const status=!mint?'Pending launch':!syntactic?'Invalid mint format':checking?'Verifying on Solana mainnet':verified?'Verified on Solana mainnet':'Mint not verified · buy disabled'
  const copyCA=async()=>{
@@ -31,7 +31,7 @@ function Contract(){
  }
  return <section className="contract ca-bar" aria-label="Token contract address">
   <div className="ca-heading"><i className="sol"/><span>SOLANA · {ticker}</span></div>
-  <div className="ca-address"><code id="agentopia-mint" className={!syntactic?'ca-pending':''} aria-label="Full contract address">{mint||'Awaiting official token launch'}</code><span className={'ca-status '+(verified?'verified':'')} role="status">{status}</span></div>
+  <div className="ca-address"><code id="agentopia-mint" className={!syntactic?'ca-pending':''} title="Full contract address">{mint||'Awaiting official token launch'}</code><span className={'ca-status '+(verified?'verified':'')} role="status">{status}</span></div>
   <div className="ca-buttons"><button type="button" className="ca-copy" disabled={!syntactic} onClick={copyCA}><Icon n={12}/>{copyState}</button>
   {syntactic&&verified?<a className="primary ca-buy" target="_blank" rel="noopener noreferrer" href={'https://jup.ag/swap/SOL-'+encodeURIComponent(mint)}>BUY {ticker} ↗</a>:<button type="button" className="primary ca-buy" disabled><Icon n={4}/>BUY {ticker}</button>}</div>
  </section>
@@ -47,19 +47,19 @@ function Home({w}){
  <a className="primary" href={link(3)}>ENTER AGENTOPIA</a><a className="btn" href={link(0)}>EXPLORE WORLD</a></div></article>
  <Contract/><Stats w={w}/><footer>{['Autonomous Intelligence','Digital Society','Agent Economy'].map((l,i)=><a key={l} style={{backgroundPosition:'center,'+'center '+i*50+'%'}} href={link([1,2,4][i])}>{l}</a>)}</footer></main>
 }
+const route=()=>tabs[+location.hash.slice(1)]?+location.hash.slice(1):0
 function App(){
  const [quality,setQuality]=useState(localStorage.quality||'HIGH')
  const [w,set]=useState(null),[notice,say]=useState(''),[color,tint]=useState('#00d9ff'),[paused,pause]=useState(false),[selected,select]=useState(0),[online,status]=useState(false)
- const route=()=>tabs[+location.hash.slice(1)]?+location.hash.slice(1):0
  const [i,go]=useState(route)
- async function send(data:Record<string,unknown>={}){
+ const send=React.useCallback(async(data:Record<string,unknown>={})=>{
  try{
  const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json','X-World':'genesis'},body:JSON.stringify(data)})
  if(!r.ok){if(r.status===400)return say('Action unavailable. Check name, balance or task status.');throw Error()}
  set(await r.json());status(true);if(data.op)say('Saved · '+data.op)
  }catch{status(false);say('Connection interrupted · retrying')}
- }
- useEffect(()=>{send();const timer=setInterval(()=>send(),10000);window.onhashchange=()=>{go(route());say('')};return ()=>{clearInterval(timer);window.onhashchange=null}},[])
+ },[])
+ useEffect(()=>{send();const timer=setInterval(()=>send(),10000);window.onhashchange=()=>{go(route());say('')};return ()=>{clearInterval(timer);window.onhashchange=null}},[send])
  if(location.pathname==='/')return <Home w={w}/>
  if(!w)return <p>{notice||'Connecting to Genesis…'}</p>
  let a=w.agents[selected],picker=<select value={selected} onChange={e=>select(+e.target.value)}>{w.agents.map((b,k)=><option key={b.name} value={k}>{b.name} · {jobs[b.job]}</option>)}</select>
@@ -67,7 +67,7 @@ function App(){
  function submit(e){
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));send(i===3?{...d,op:'create',job:+d.job,color}:{op:'say',message:d.message,id:selected});e.target.reset()
  }
- return <Command {...{tabs,i,w,online,logo}} wallet={<Wallet w={w} refresh={()=>send()}/>}>
+ return <Command {...{tabs,i,w,online,logo}} wallet={<Wallet w={w} refresh={send}/>}>
  {i===0?<World {...{w,selected,select,paused,quality,pick,online}}/>:<section className={"view module"+i} key={i}><b>GENESIS　 /　 {w.me.credits} CR</b><h2><Icon n={i}/>{tabs[i]}</h2>{notice&&<p role="status">{notice}</p>}
  {[1,2,4,6].includes(i)&&picker}
  {[1,2,4].includes(i)&&<Directory {...{w,select,selected,i}}/>}

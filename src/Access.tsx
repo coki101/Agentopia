@@ -7,14 +7,14 @@ async function api(data){
 export function Wallet({w,refresh}){
  const [info,set]=useState(null),[error,msg]=useState(''),[busy,lock]=useState(false)
  const provider=(window as Window & {phantom?: {solana?:any}}).phantom?.solana
- async function logout(){
+ const logout=React.useCallback(async()=>{
  await api({op:'logout'});set(null);await refresh()
- }
+ },[refresh])
  useEffect(()=>{
  const clear=()=>logout().catch(()=>msg('Sign out failed'))
  provider?.on('disconnect',clear);provider?.on('accountChanged',clear)
  return ()=>{provider?.off('disconnect',clear);provider?.off('accountChanged',clear)}
- },[provider])
+ },[provider,logout])
  async function run(op){
  lock(true);msg('')
  try{

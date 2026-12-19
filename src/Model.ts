@@ -54,7 +54,7 @@ export function resident(color,detail){
  const geometries=parts.map(p=>{p.updateMatrix();return p.geometry.applyMatrix4(p.matrix)})
  const combined=mergeGeometries(geometries,true)
  b.remove(...parts);const m=new T.Mesh(combined,parts.map(p=>p.material));m.castShadow=true;b.add(m)
- geometries.forEach(g=>g.dispose())
+ geometries.forEach(g=>{g.dispose()})
  }
  return {root,pose(t,walking){
  spine.rotation.y=.075*Math.sin(t);head.rotation.y=.23*Math.sin(t*.62);spine.position.y=.11+.005*Math.cos(t*2)
