@@ -16,7 +16,7 @@ try{
   const [before]=await sql`select state from public.genesis where id=1 for update`
   assert.ok(before,'Existing genesis row required')
   for(let i=0;i<(mode==='--apply'?1:2);i++){
-   for(const name of ['001-schema','002-ledger','003-seed'])await sql.unsafe(read(name+'.sql')).simple()
+   for(const name of ['001-schema','002-ledger','003-seed','004-atlas'])await sql.unsafe(read(name+'.sql')).simple()
    const [r]=await sql.unsafe(read('verify.sql'))
    assert.equal(Number(r.agents),before.state.agents.length)
    assert.equal(Number(r.citizenships)>=Object.keys(before.state.users).length,true)

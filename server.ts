@@ -7,7 +7,7 @@ import {brand,paths} from './src/config/brand.mjs'
 import bs58 from 'bs58'
 import {agent,advance,genesis,review,jobs} from './engine.mjs'
 import {hash,token,check,prompt} from './identity.mjs'
-const app=Fastify({bodyLimit:4096,trustProxy:1})
+const app=Fastify({bodyLimit:4096,trustProxy:(_address,hop)=>hop===0})
 const db=postgres(process.env.DATABASE_URL!,{max:4})
 const minute=()=>Math.floor(Date.now()/60000)
 await assertGame(db)
@@ -101,7 +101,7 @@ async function neuralCycle(){
  }finally{running=false}
 }
 const runMind=()=>neuralCycle().catch(()=>console.warn('Neural planner unavailable'))
-runMind();setInterval(runMind,60000).unref()
+if(process.env.WZ_LOCAL_TEST!=='1'){runMind();setInterval(runMind,60000).unref()}
 app.get('/intelligence',async()=>({neural:ready(),provider:enabled,paidAllowed:paid}))
 async function schedule(){
  await checkModels()
@@ -118,7 +118,7 @@ async function schedule(){
  console.log('Cloud plan accepted',id,decision)
 }
 const planTick=()=>schedule().catch(()=>console.warn('Planner unavailable'))
-planTick();setInterval(planTick,900000).unref()
+if(process.env.WZ_LOCAL_TEST!=='1'){planTick();setInterval(planTick,900000).unref()}
 app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)=>{
  if(req.headers.origin!==origin||req.headers['x-world']!=='genesis')return res.code(403).send({})
  const {op,address,signature,id,message}=req.body as any
@@ -228,4 +228,4 @@ app.post('/state',async(req,res)=>{
  return {nation:'aureon',wallet,neural:ready(),modelState,enabled,dirty:!!op,me,tick:w.tick,agents:w.agents,events:w.events,chat:w.chat.filter(m=>!me.blocked.includes(m.from)),tasks:w.tasks.map(({owner,...t})=>({...t,mine:owner===user}))}
  })}catch(e){if(e.code)throw e;return res.code(400).send({error:'Action unavailable. Check name, balance or task status.'})}
 })
-await app.listen({port:Number(process.env.PORT||3000),host:'0.0.0.0'})
+await app.listen({port:Number(process.env.PORT||3000),host:process.env.WZ_LOCAL_TEST==='1'?'127.0.0.1':'0.0.0.0'})

@@ -12,29 +12,30 @@
     "test:visual": "node docs/worldzero/02-core/visual.mjs"
   },
   "dependencies": {
-    "qrcode.react": "4.2.0",
+    "@fastify/rate-limit": "^10.3.0",
+    "@fastify/static": "^8.3.0",
     "@fontsource-variable/manrope": "^5.2.0",
     "@fontsource/cinzel": "^5.2.0",
-    "vite": "^7.3.0",
+    "@fontsource/michroma": "^5.3.1",
+    "@huggingface/transformers": "3.8.1",
+    "@solana/web3.js": "1.98.4",
+    "bs58": "6.0.0",
+    "buffer": "6.0.3",
+    "fastify": "^5.6.2",
+    "postgres": "3.4.7",
+    "qrcode.react": "4.2.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "three": "0.180.0",
-    "fastify": "^5.6.2",
-    "@fastify/static": "^8.3.0",
-    "@fastify/rate-limit": "^10.3.0",
-    "postgres": "3.4.7",
     "tsx": "^4.20.6",
-    "bs58": "6.0.0",
-    "@huggingface/transformers": "3.8.1",
-    "@solana/web3.js": "1.98.4",
-    "buffer": "6.0.3"
+    "vite": "^7.3.0"
   },
   "devDependencies": {
-    "typescript": "6.0.2",
+    "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/node": "^22.0.0",
     "@types/three": "^0.180.0",
-    "playwright": "1.66.0"
+    "playwright": "1.66.0",
+    "typescript": "6.0.2"
   }
 }
