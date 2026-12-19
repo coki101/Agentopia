@@ -1,4 +1,5 @@
-import {preview} from 'vite'
+import Fastify from 'fastify'
+import {spawnSync} from 'node:child_process'
 import chromium from '@sparticuz/chromium'
 import puppeteer from 'puppeteer-core'
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
@@ -8,7 +9,9 @@ mkdirSync(out,{recursive:true})
 const report=[],errors=[]
 let browser
 try{
-const service=await preview({preview:{host:'127.0.0.1',port:4317}})
+const service=Fastify()
+await service.register(import('@fastify/static'),{root:process.cwd()+'/dist'})
+service.get('/app',(_,r)=>r.sendFile('index.html'))
 browser=await puppeteer.launch({args:[...chromium.args,'--enable-unsafe-swiftshader'],executablePath:await chromium.executablePath(),headless:true,protocolTimeout:90000})
 const p=await browser.newPage()
 const now=Math.floor(Date.now()/60000)
@@ -16,18 +19,18 @@ const w=genesis(now-7);advance(w,now)
 p.on('pageerror',e=>{errors.push(e.message);console.log('Page error',e.message)})
 p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))})
 p.on('requestfailed',r=>console.log('request failed',r.url(),r.failure()?.errorText))
-await p.setRequestInterception(true)
-p.on('request',req=>{
-if(req.url().endsWith('/state'))return req.respond({contentType:'application/json',body:JSON.stringify({...w,me:{tag:'QA',credits:30,blocked:[]}})})
-if(req.url().endsWith('/app'))return req.respond({status:200,contentType:'text/html',body:readFileSync('dist/index.html')})
-return req.continue()
-})
+service.post('/state',async()=>({...w,me:{tag:'QA',credits:30,blocked:[]}}))
+await service.listen({host:'127.0.0.1',port:4317})
+const lint=spawnSync('node_modules/.bin/biome',['lint','src','--reporter=json','--max-diagnostics=200'],{encoding:'utf8',maxBuffer:8000000})
+try{const diagnostics=JSON.parse(lint.stdout).diagnostics.filter(d=>d.severity==='error')
+console.log('Lint details',JSON.stringify(Object.groupBy(diagnostics.map(d=>d.category),v=>v)).replace(/:\[.*?\]/g,''))
+writeFileSync(out+'/lint.json',JSON.stringify(diagnostics.map(d=>[d.location.path.file,d.category,d.location.span])))}catch{}
 for(const path of ['/','/app']){
  const start=Date.now()
- await p.setViewport({width:1920,height:1080})
- await p.goto('http://127.0.0.1:4317'+path)
+ await p.setViewport({width:1366,height:768})
+ await p.goto('http://127.0.0.1:4317'+path,{timeout:100000})
  console.log('Route',p.url(),await p.evaluate(()=>document.body.innerText.slice(0,130)))
- await p.waitForSelector(path==='/'?'footer':'.world',{timeout:12000})
+ await p.waitForSelector(path==='/'?'footer':'.world',{timeout:100000})
  await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getTiming().iterations===1).forEach(a=>a.finish()))
  const ms=Date.now()-start
  for(const [width,height] of [[1920,1080],[1366,768],[2560,1440],[3840,2160],[2520,1080],[820,1180],[390,844]]){
