@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -8,8 +9,8 @@ export const plots=[[5,-11],[-28,-11],[-19,-7],[-15,9],[1,8],[21,-16],[18,3],[15
 const heights=[21,7,10,5,4.4,13,7,4.2,9,7,10,5]
 const zonePlot=[0,2,4,6,8,5]
 export function City({agents,selected=0,onPick=null,onAgent=null,control=null,quality='HIGH',avatar=false,paused=false}){
- const host=useRef(null),live=useRef(null),local=useRef(null),[mode,choose]=useState('Orbit'),[failed,fail]=useState(false)
- live.current={agents,selected,onPick,onAgent,paused}
+ const host=useRef(null),live=useRef(null),local=useRef(null),[mode,choose]=useState(control?'Vista':'Orbit'),[failed,fail]=useState(false)
+ live.current={agents,selected,onPick,onAgent,paused,vista:mode==='Vista'}
  const command=control||local
  useEffect(()=>{
  const el=host.current
@@ -93,6 +94,15 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  })
  pavement.wrapS=pavement.wrapT=T.RepeatWrapping;pavement.repeat.set(16,16)
  const ground=put(scene,new T.PlaneGeometry(210,210),new T.MeshStandardMaterial({map:pavement,metalness:.46,roughness:.33,bumpMap:pavement,bumpScale:.035}));ground.rotation.x=-Math.PI/2
+ if(high){
+ const size=quality==='ULTRA'?1024:512
+ const wet=new Reflector(new T.PlaneGeometry(72,72),{clipBias:.003,textureWidth:size,textureHeight:size,color:0x98b3ca,multisample:0})
+ wet.rotation.x=-Math.PI/2;wet.position.y=.008
+ const mat=wet.material as T.ShaderMaterial
+ mat.transparent=true;mat.depthWrite=false
+ mat.fragmentShader=mat.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a = 0.21;\n#include <tonemapping_fragment>')
+ scene.add(wet);resources.add(wet.getRenderTarget())
+ }
  // The skyline sits outside the playable ring.
  for(let i=0;i<90;i++){
  const a=i*2.4,r=43+rnd()*35,h=6+rnd()**2*24,w=1.2+rnd()*2.2
@@ -184,7 +194,8 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  }
  let flight=null,follow=false,frame=0,last=0,t=0,sample=0
  command.current=(name,id)=>{
- choose(name);follow=name==='Follow'
+ choose(name);if(name==='Vista'){flight=null;follow=false;return}
+ follow=name==='Follow'
  const [x,z]=plots[id??0]
  const to=name==='Aerial'?new V(0,77,2):name==='Street'?new V(-3,1.65,14):name==='Core'?new V(13,16,2):name==='district'?new V(x+6,heights[id]+4,z+14):home.clone()
  const aim=name==='district'?new V(x,heights[id]*.45,z):name==='Core'?new V(5,14,-11):name==='Street'?new V(2,2,-6):look.clone()
@@ -207,7 +218,7 @@ export function City({agents,selected=0,onPick=null,onAgent=null,control=null,qu
  hit=hit.parent}
  }
  renderer.setAnimationLoop(ms=>{
- if(document.hidden||ms-last<(high?15:32))return
+ if(live.current.vista||document.hidden||ms-last<(high?15:32))return
  if(!live.current.paused)t+=Math.min(.1,(ms-last)/1000)
  last=ms
  if(!sample)sample=ms
@@ -253,5 +264,9 @@ rings.forEach(o=>{o.rotation.y+=live.current.paused?0:.002})
  })
  return ()=>{renderer.setAnimationLoop(null);ro.disconnect();orbit.dispose();scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>{resources.add(m)});if(o.isInstancedMesh)o.dispose()});resources.forEach(m=>{m.dispose()});sun.shadow.dispose();env?.dispose();renderer.dispose();el.replaceChildren()}
  },[avatar,quality,command])
- return <><div className="city" ref={host}/>{failed?<div className="fallback">WebGL unavailable{!avatar&&sites.map((s,k)=><button type="button" key={s} onClick={()=>onPick(k)}>{s}</button>)}</div>:!avatar&&<div className="lenses">{['Orbit','Aerial','Street','Follow','Core'].map(name=><button type="button" key={name} className={mode===name?'active':''} onClick={()=>command.current(name)}>{name}</button>)}</div>}</>
+ return <><div className="city" style={{visibility:mode==='Vista'?'hidden':'visible'}} ref={host}/>
+ {mode==='Vista'&&<div className="panorama">
+ <img src="/genesis-vista.png" alt="Illustrated overview of Genesis at dusk" onError={()=>choose('Orbit')}/>
+ {[[0,67,26],[2,18,31],[3,15,62],[4,56,70],[5,87,35],[6,84,54],[7,33,49],[8,39,36]].map(([i,x,y])=><button type="button" className="pin" key={i} style={{left:x+'%',top:y+'%'}} onClick={()=>onPick(i)}>{sites[i]}</button>)}
+ </div>}{failed?<div className="fallback">WebGL unavailable{!avatar&&sites.map((s,k)=><button type="button" key={s} onClick={()=>onPick(k)}>{s}</button>)}</div>:!avatar&&<div className="lenses">{[...(control?['Vista']:[]),'Orbit','Aerial','Street','Follow','Core'].map(name=><button type="button" key={name} className={mode===name?'active':''} onClick={()=>command.current(name)}>{name}</button>)}</div>}</>
 }

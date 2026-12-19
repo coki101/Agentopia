@@ -1,5 +1,5 @@
 import {probe} from './probe.mjs'
-import {rpc} from './network.mjs'
+import {rpc,validMint} from './network.mjs'
 import Fastify from 'fastify'
 import {spawnSync} from 'node:child_process'
 import chromium from '@sparticuz/chromium'
@@ -10,6 +10,7 @@ const out='visual-report'
 mkdirSync(out,{recursive:true})
 const report=[],errors=[]
 try{console.log('MAINNET QA',JSON.stringify(await probe(rpc)))}catch(e){console.log('MAINNET QA failure',e.message)}
+try{console.log('Mint check WSOL and non-mint',await validMint('So11111111111111111111111111111111111111112'),await validMint('11111111111111111111111111111111'))}catch(e){console.log('Mint QA failure',e.message)}
 const audit=spawnSync('npm',['audit','--json'],{encoding:'utf8'})
 try{console.log('Audit packages',Object.entries(JSON.parse(audit.stdout).vulnerabilities).map(([k,v])=>[k,v.severity,v.range].join(':')).join(' '))}catch{}
 try{
@@ -45,6 +46,7 @@ for(const path of ['/','/app']){
  console.log('Route',p.url(),await p.evaluate(()=>document.body.innerText.slice(0,130)))
  await p.waitForSelector(path==='/'?'footer':'.world',{timeout:200000})
  console.log('Mounted',path)
+ if(path==='/app')await p.evaluate(()=>document.querySelector('.panorama img').decode())
  await p.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getTiming().iterations===1).forEach(a=>a.finish()))
  const ms=Date.now()-start
  for(const [width,height] of [[1920,1080],[1366,768],[2560,1440],[3840,2160],[2520,1080],[820,1180],[390,844]]){
@@ -61,6 +63,9 @@ for(const i of [1,2,3,4,5,6,7,8,9,10,11,0]){
  await p.click('aside a[href="#'+i+'"]')
  await p.waitForSelector(i?'.view h2':'.deck',{timeout:60000})
 }
+await p.click('.lenses button:nth-child(2)')
+await p.waitForSelector('.city[data-fps]')
+await p.screenshot({path:out+'/orbit.jpg',type:'jpeg',quality:92})
 await p.click('.districts button:nth-child(3)')
 await p.waitForSelector('.districts button:nth-child(3).active')
 await p.click('.actions a[href="#6"]')

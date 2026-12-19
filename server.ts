@@ -19,13 +19,11 @@ app.addHook('onSend',async(req,res,payload)=>{
 })
 for(const url of ['/','/app']) app.get(url,(_,r)=>r.sendFile('index.html'))
 app.get('/health',async()=>{await db`select 1`;return {ok:true}})
-import {MAINNET,rpc} from './network.mjs'
+import {MAINNET,rpc,validMint} from './network.mjs'
 app.get('/mint',async()=>{
  try{
  if(bs58.decode(project.mint).length!==32)return false
- if(await rpc('getGenesisHash')!==MAINNET)return false
- const a=(await rpc('getAccountInfo',[project.mint,{encoding:'jsonParsed'}])).value
- return ['spl-token','spl-token-2022'].includes(a.data.program)&&a.data.parsed.type==='mint'&&a.data.parsed.info.isInitialized===true
+ return await validMint(project.mint)
  }catch{return false}
 })
 async function change(fn){

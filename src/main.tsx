@@ -19,8 +19,9 @@ function Contract(){
  useEffect(()=>{
   if(!syntactic)return
   const controller=new AbortController()
-  fetch('/mint',{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():false).then(v=>{setVerified(v===true);setChecking(false)}).catch(()=>{if(!controller.signal.aborted){setVerified(false);setChecking(false)}})
-  return ()=>controller.abort()
+  const verify=()=>fetch('/mint',{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():false).then(v=>{setVerified(v===true);setChecking(false)}).catch(()=>{if(!controller.signal.aborted){setVerified(false);setChecking(false)}})
+  verify();const interval=setInterval(verify,90000)
+  return ()=>{clearInterval(interval);controller.abort()}
  },[syntactic])
  useEffect(()=>{if(copyState==='COPY CA')return;const timer=setTimeout(()=>setCopyState('COPY CA'),2400);return ()=>clearTimeout(timer)},[copyState])
  const status=!mint?'Pending launch':!syntactic?'Invalid mint format':checking?'Verifying on Solana mainnet':verified?'Verified on Solana mainnet':'Mint not verified · buy disabled'

@@ -7,3 +7,8 @@ export async function rpc(method,params=[]){
  if(data.error)throw Error(method+' RPC '+data.error.code)
  return data.result
 }
+export async function validMint(mint){
+ if(await rpc('getGenesisHash')!==MAINNET)return false
+ const a=(await rpc('getAccountInfo',[mint,{encoding:'jsonParsed',commitment:'finalized'}])).value
+ return !!a&&['spl-token','spl-token-2022'].includes(a.data?.program)&&a.data.parsed?.type==='mint'&&a.data.parsed.info?.isInitialized===true
+}
