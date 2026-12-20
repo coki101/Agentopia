@@ -68,7 +68,9 @@ function City(){
  },[mode,b])
  const district=data?.districts.find(d=>d.id===b?.districtId)
  const free=freeModes.includes(mode)
- const move=k=><button key={k} aria-label={'Move '+k} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);api.current?.key(k,true)}} onLostPointerCapture={()=>api.current?.key(k,false)}>{({w:'↑',s:'↓',a:'←',d:'→',q:'−',e:'+'})[k]}</button>
+ const h=pose?.hud,air=['Drone','Cargo','Aircar'].includes(h?.kind),foot=h?.kind==='Foot'
+ const act=k=>api.current?.drive.action(k)
+ const move=k=><button key={k} aria-label={'Move '+k} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);api.current?.key(k,true)}} onLostPointerCapture={()=>api.current?.key(k,false)}>{({w:'↑',s:'↓',a:'←',d:'→',q:'−',e:'+',' ':foot?'↥':'▣',shift:'⇧',x:'⇩'})[k]}</button>
  const [notice,announce]=useState('')
  return <div id="capital">
   <header>
@@ -112,12 +114,24 @@ function City(){
      </>}
     </div>
     {!flat&&<div className="tools">
-     <div className="help">{notice||(free?'WASD · Drag to look'+(groundModes.includes(mode)?'':' · E / Q altitude'):'Drag to orbit · Scroll to zoom · Select a building')}</div>
+     <div className="help">{notice||(free?'WASD · F enter/exit · C camera · Space jump/brake'+(air?' · E/Q lift':''):'Drag to orbit · Scroll to zoom · Select a building')}</div>
      <div>{['Street','Chase','Aircar','Drone'].map(k=><button key={k} className={mode===k?'chosen':''} onClick={e=>{view(k);show(false);e.currentTarget.blur()}}>{k}</button>)}</div>
     </div>}
-    {!flat&&free&&<div className="move">{(groundModes.includes(mode)?['a','w','s','d']:['a','w','s','d','q','e']).map(move)}</div>}
+    {!flat&&free&&h&&<div className="telemetry">
+     <strong>{h.paused?'PAUSED':h.kind}　{Math.round((h.speed||0)*3.6)} km/h　{Math.round((pose.heading+360)%360)}°</strong>
+     {air&&<span>　{Math.round(h.y)} m　{h.returning?'RTH':Math.round(h.vy)+' m/s'}</span>}
+     {!foot&&<div>Virtual energy {h.charge.toFixed(1)}% · wear {h.wear.toFixed(1)}%</div>}
+     <div>{foot&&<select aria-label="Garage" value={h.selected} onChange={e=>{api.current?.drive.select(e.target.value);e.target.blur()}}>
+       {['Car','Bike','Van','Truck','Aircar','Drone','Cargo'].map(k=><option key={k}>{k}</option>)}</select>}
+      {['f','c','p',...(foot?['r']:air&&h.kind!=='Aircar'?['h']:[])].map(k=><button key={k} onClick={e=>{act(k);e.currentTarget.blur()}}>{{f:foot?'Enter':'Exit',c:'View',p:h.paused?'Resume':'Pause',r:'Recall',h:'Home'}[k]}</button>)}
+     </div>
+     {h.paused&&<label>Look sensitivity <input type="range" min=".25" max="2" step=".25" value={h.sense} onChange={e=>api.current?.drive.sensitivity(+e.target.value)}/></label>}
+     <small>{h.notice||'Practice · local garage'}</small>
+    </div>}
+    {!flat&&free&&<div className="move">{(['a','w','s','d',...(air?['q','e']:foot?['shift','x']:[]),' ']).map(move)}</div>}
    </>}
   </main>
  </div>
 }
 createRoot(document.getElementById('root')!).render(<City/>)
+

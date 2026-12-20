@@ -3,7 +3,9 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {resident} from '../Model.ts'
 import {indexCity,config,freeModes,groundModes} from './spatial.mjs'
 import {environment} from './materials.mjs'
-import {stream,vehicle} from './sectors.mjs'
+import {driver} from './driver.mjs'
+import {fleet} from './fleet.mjs'
+import {stream} from './sectors.mjs'
 
 const vec=(...a)=>new T.Vector3(...a)
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
@@ -20,8 +22,8 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  renderer.shadowMap.autoUpdate=false
  const env=environment(renderer,scene,cfg,night,()=>{dirty=true})
  const sectors=stream(scene,env.materials,city.cells,cfg)
- const actor=resident(0x56caff,false),car=vehicle(env.materials,false),drone=vehicle(env.materials,true)
- scene.add(actor.root,car,drone)
+ const actor=resident(0x56caff,false),models=fleet(env.materials)
+ scene.add(actor.root,...Object.values(models).map(m=>m.root))
  const orbit=new OrbitControls(camera,canvas)
  orbit.maxPolarAngle=Math.PI*.482;orbit.minDistance=18;orbit.maxDistance=1400;orbit.enablePan=false
  const ray=new T.Raycaster(),boxes=data.buildings.map(b=>{
@@ -29,6 +31,8 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   return {b,box:new T.Box3(vec(x-w/2,0,z-d/2),vec(x+w/2,h,z+d/2))}
  })
  const point=vec(),pos=vec(),facing=vec(),keys=new Set()
+ const drive=driver(data,city,keys)
+ let hud,phase=0
  const signal=new AbortController(),on=(el,name,fn)=>el.addEventListener(name,fn,{signal:signal.signal})
  let mode='',building=null,yaw=0,pitch=0,start=null,previous=null,frame=0,last=0,visible=true,dirty=true
  let ratio=1,cap=1,average=17,slow=0,lastReport=0,samples=[],loads=0
@@ -53,17 +57,14 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   orbit.enabled=!freeModes.includes(mode)
   if(!orbit.enabled)canvas.focus({preventScroll:true})
   keys.clear();marker.textContent=b.name
-  if(!keep){pos.set(x,.26,z+32);yaw=-1.72}
   pitch=.055
-  if(groundModes.includes(mode)){
-   if(city.blocked(pos.x,1,pos.z))pos.set(x,.26,z+32)
-   pos.y=.26
-  }else if(!orbit.enabled){
-   pos.y=Math.max(keep?pos.y:0,mode==='Drone'?90:65)
-   if(city.blocked(pos.x,pos.y,pos.z,3))pos.y=245
-   pitch=-.36
+  actor.root.visible=false
+  for(const m of Object.values(models))m.root.visible=false
+  if(!orbit.enabled){
+   drive.view(b,mode,keep)
+   yaw=drive.state.yaw
+   pitch=drive.state.kind==='Foot'?.02:-.18
   }
-  actor.root.visible=mode==='Chase';car.visible=mode==='Aircar';drone.visible=mode==='Drone'
   marker.hidden=!orbit.enabled
   pad.position.set(x,.4,z+32)
   if(orbit.enabled){
@@ -82,25 +83,28 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  }
  function wideDistance(h){return Math.max(100,h*1.14)}
  function key(k,down){
+  if(down&&!keys.has(k)&&!orbit.enabled)drive.action(k)
   if(down)keys.add(k);else keys.delete(k)
   dirty=true
  }
  on(window,'keydown',e=>{
   if(e.target.closest?.('input,select,button,a')||e.ctrlKey||e.altKey||e.metaKey)return
+  if(!orbit.enabled&&[' ','shift','x','h','p','c','f','r'].includes(e.key.toLowerCase())){if(!e.repeat)key(e.key.toLowerCase(),true);e.preventDefault();return}
   if(['w','a','s','d','q','e','arrowleft','arrowright','arrowup','arrowdown'].includes(e.key.toLowerCase())){
    e.preventDefault();key(e.key.toLowerCase(),true)
   }
  })
  on(window,'keyup',e=>key(e.key.toLowerCase(),false))
- on(window,'blur',()=>keys.clear())
+ on(window,'pagehide',drive.save)
+ on(window,'blur',()=>{keys.clear();drive.save();start=previous=null})
  on(canvas,'pointerdown',e=>{
   canvas.focus({preventScroll:true});start=previous=[e.clientX,e.clientY]
   if(!orbit.enabled)canvas.setPointerCapture(e.pointerId)
  })
  on(canvas,'pointermove',e=>{
   if(!previous||orbit.enabled)return
-  yaw-=(e.clientX-previous[0])*.005
-  pitch=clamp(pitch-(e.clientY-previous[1])*.004,-1.28,1.26)
+  yaw-=(e.clientX-previous[0])*.005*(hud?.sense||1)
+  pitch=clamp(pitch-(e.clientY-previous[1])*.004*(hud?.sense||1),-1.28,1.26)
   previous=[e.clientX,e.clientY];dirty=true
  })
  on(canvas,'pointercancel',()=>{start=previous=null})
@@ -128,27 +132,39 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
    }
    return
   }
-  const land=groundModes.includes(mode)
   yaw+=axis('arrowleft','arrowright')*dt*1.8
   pitch=clamp(pitch+axis('arrowup','arrowdown')*dt,-1.28,1.26)
-  const f=axis('w','s'),r=axis('d','a'),speed=dt*(land?6:mode==='Drone'?27:45)/Math.max(1,Math.hypot(f,r))
-  const dx=(r*Math.cos(yaw)-f*Math.sin(yaw))*speed,dz=(-r*Math.sin(yaw)-f*Math.cos(yaw))*speed
-  const radius=land?.65:2.8
-  const y=land?.26:clamp(pos.y+axis('e','q')*dt*24,4,320)
-  if(!city.blocked(pos.x,y,pos.z,radius))pos.y=y
-  if(!city.blocked(pos.x+dx,pos.y,pos.z,radius))pos.x+=dx
-  if(!city.blocked(pos.x,pos.y,pos.z+dz,radius))pos.z+=dz
+  hud=drive.update(dt,yaw)
+  const {kind,x,y,z,first,paused,speed=0,low}=hud,foot=kind==='Foot'
+  yaw=hud.yaw;hud.pitch=pitch
+  pos.set(x,y+.26,z)
   facing.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
-  const subject=land?actor.root:mode==='Drone'?drone:car
-  subject.position.copy(pos);subject.rotation.y=yaw+(land?Math.PI:0)
-  if(land)actor.pose(time,!!(f||r))
-  camera.position.copy(pos);camera.position.y+=land?1.65:1.75
-  if(mode!=='Street'){
-   const chase=camera.position.clone().addScaledVector(facing,land?-5:-10)
-   chase.y=Math.max(1.8,chase.y+(land?1.2:2))
-   if(!city.blocked(chase.x,chase.y,chase.z))camera.position.copy(chase)
+  actor.root.visible=foot&&!first
+  actor.root.position.copy(pos);actor.root.rotation.y=yaw+Math.PI
+  actor.root.scale.y=low?.66:1
+  if(!paused)phase+=dt*Math.max(1,speed*.32)
+  actor.pose(phase,speed>.1||y>0)
+  for(const [id,m] of Object.entries(models)){
+   const parked=hud.park[id],active=id===kind
+   m.root.visible=active?!first:!!parked
+   if(active){
+    m.root.position.copy(pos);m.root.rotation.y=yaw
+    if(!paused)m.animate(dt*hud.v,dt*(y>0?1:0))
+   }else if(parked){m.root.position.set(parked.x,.26,parked.z);m.root.rotation.y=parked.yaw}
   }
-  camera.lookAt(point.copy(pos).addScaledVector(facing,mode==='Street'?1:9).add(vec(0,land?1.65:1.4,0)))
+  const height=foot?(low?1.06:1.65):kind==='Drone'||kind==='Cargo'?.5:1.42
+  camera.position.copy(pos);camera.position.y+=height
+  if(!first){
+   const chase=camera.position.clone().addScaledVector(facing,foot?-5:-10)
+   chase.y=Math.max(1.8,chase.y+(foot?1.2:2))
+   const eye=camera.position.clone()
+   for(let i=1;i<=24;i++){
+    const test=eye.clone().lerp(chase,i/24)
+    if(city.blocked(test.x,test.y,test.z,.32))break
+    camera.position.copy(test)
+   }
+  }
+  camera.lookAt(point.copy(pos).addScaledVector(facing,first?1:9).add(vec(0,height,0)))
  }
 
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -160,7 +176,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  function draw(now){
   frame=requestAnimationFrame(draw)
   if(!building||!visible||document.hidden)return
-  if(!dirty&&!keys.size&&(mode!=='Chase'||motion.matches)&&!canvas.hasAttribute('data-benchmark')){last=0;return}
+  if(orbit.enabled&&!dirty&&!keys.size&&!canvas.hasAttribute('data-benchmark')){last=0;return}
   const ms=last?now-last:16
   last=now
   travel(Math.min(ms/1000,.065),now/1000)
@@ -189,7 +205,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
    const sorted=samples.slice().sort((a,b)=>a-b)
    const {render,memory}=renderer.info
    const look=camera.getWorldDirection(vec())
-   const state={...stats,mode,x:center.x,y:orbit.enabled?camera.position.y:pos.y,z:center.z,heading:Math.atan2(look.x,-look.z)*180/Math.PI,
+   const state={...stats,hud:orbit.enabled?null:hud,mode,x:center.x,y:orbit.enabled?camera.position.y:pos.y,z:center.z,heading:Math.atan2(look.x,-look.z)*180/Math.PI,
     draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,ratio,
     fps:1000*samples.length/samples.reduce((a,b)=>a+b,0),p50:sorted[Math.floor(sorted.length*.5)],p95:sorted[Math.floor(sorted.length*.95)],frames:render.frame}
    canvas.dataset.stats=JSON.stringify(state);onPose(state)
@@ -197,9 +213,11 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   dirty=stats.pending>0
  }
  frame=requestAnimationFrame(draw)
- return {view,key,dispose(){
+ return {view,key,drive,dispose(){
+  drive.save()
   cancelAnimationFrame(frame);io.disconnect();observer.disconnect();signal.abort();orbit.dispose()
   scene.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();if(o.userData.ownsMap)o.material.map.dispose();if(o.material)for(const m of [].concat(o.material))m.dispose()})
   env.dispose();renderer.dispose();canvas.remove();marker.remove()
  }}
 }
+

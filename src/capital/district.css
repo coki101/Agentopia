@@ -60,3 +60,11 @@
 @media(max-height:550px){#capital .chart:not(.large),#capital .help{display:none}#capital .move{bottom:5em;display:flex}}
 
 @media(max-width:630px){#capital header{display:grid;grid-template-columns:1.45fr 1.16fr 1fr .65fr;gap:.3em}#capital .seal{grid-column:1}#capital .worldlink{grid-column:2/4}#capital .spacer{display:none}#capital .play{grid-column:4;white-space:nowrap}#capital header :is(button,a,select){padding:.4em;font-size:.92em}}
+
+#capital .telemetry{position:absolute;top:1em;left:50%;transform:translateX(-50%);background:var(--ink);border:var(--edge);padding:.65em;border-radius:1em;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#capital .telemetry strong{color:var(--gold)}
+#capital .telemetry :is(button,select){margin:.3em .1em;padding:.5em}
+#capital .telemetry small{display:block;color:#9be0ef}
+#capital .move button{font-size:1.15em}
+@media(max-width:980px){#capital .telemetry{top:4.7em;font-size:12px}#capital aside{z-index:4}#capital .telemetry :is(button,select){min-height:40px}}
+@media(max-height:550px){#capital .telemetry{top:.4em;left:auto;right:.5em;transform:none}#capital .move{display:flex;bottom:5em}}
