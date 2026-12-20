@@ -1,29 +1,43 @@
 import Fastify from 'fastify'
 import postgres from 'postgres'
 import {randomBytes,createHash} from 'node:crypto'
-import {readFileSync} from 'node:fs'
+import {install} from './core/install.mjs'
+import {assertGame} from './core/game.mjs'
+import {brand,paths,buyLink} from './src/config/brand.mjs'
 import bs58 from 'bs58'
-import {project} from './src/config/project'
 import {agent,advance,genesis,review,jobs} from './engine.mjs'
 import {hash,token,check,prompt} from './identity.mjs'
-const app=Fastify({bodyLimit:4096,trustProxy:1})
+const app=Fastify({bodyLimit:4096,trustProxy:(_address,hop)=>hop===0})
 const db=postgres(process.env.DATABASE_URL!,{max:4})
 const minute=()=>Math.floor(Date.now()/60000)
-for(const stmt of readFileSync('schema.sql','utf8').split(';'))if(stmt.trim())await db.unsafe(stmt)
-await db`insert into genesis values(1,${db.json(genesis(minute()))}) on conflict do nothing`
-await app.register(import('@fastify/rate-limit'),{max:100,timeWindow:60000})
+await assertGame(db)
+// The static wildcard serves many chunks per page. Keep API and page quotas independent of it.
+const staticRoute=(req:import('fastify').FastifyRequest)=>req.routeOptions.url==='/*'
+await app.register(import('@fastify/rate-limit'),{
+ max:req=>staticRoute(req)?600:100,timeWindow:60000,
+ keyGenerator:req=>(staticRoute(req)?'static:':'app:')+req.ip
+})
 await app.register(import('@fastify/static'),{root:process.cwd()+'/dist',index:false})
 app.addHook('onSend',async(req,res,payload)=>{
- res.header('X-Content-Type-Options','nosniff').header('X-Frame-Options','DENY').header('Cache-Control','no-store')
+ const hashed=staticRoute(req)&&req.url.startsWith('/assets/')&&res.statusCode===200
+ res.header('X-Content-Type-Options','nosniff').header('X-Frame-Options','DENY').header('Cache-Control',hashed?'public,max-age=31536000,immutable':'no-store')
  return payload
 })
-for(const url of ['/','/app']) app.get(url,(_,r)=>r.sendFile('index.html'))
-app.get('/health',async()=>{await db`select 1`;return {ok:true}})
+for(const url of Object.values(paths).filter(url=>url!==paths.authority)) app.get(url,(_,r)=>r.sendFile('index.html'))
+app.get('/health',async()=>{await assertGame(db);return {ok:true}})
 import {MAINNET,rpc,validMint} from './network.mjs'
-app.get('/mint',async()=>{
+app.get('/mint',async req=>{
+ const key=(req.query as {currency?:string})?.currency??'global'
+ if(key!=='global'&&key!=='national')return false
+ const project=brand.tokens[key]
+ const {expected,decimals}=req.query as {expected?:string,decimals?:string}
+ if(expected!==undefined&&(expected!==project.mint||decimals!==String(project.decimals)))return false
+ if(!project.mint||project.network!=='mainnet-beta'||!Number.isInteger(project.decimals))return false
  try{
  if(bs58.decode(project.mint).length!==32)return false
- return await validMint(project.mint)
+ const verified=await validMint(project.mint,project.decimals)
+ if(expected===undefined||!verified)return verified
+ return {mint:project.mint,verified,buy:buyLink(project)}
  }catch{return false}
 })
 async function change(fn){
@@ -45,6 +59,7 @@ async function account(req){
  return row?.address
 }
 import {startMind,ready,planFor,recall} from './mind.mjs'
+install(app,db,session,origin)
 const paid=process.env.ALLOW_PAID_AI==='true'
 const secret=paid&&(process.env.OPENAI_API_KEY||process.env.NEON_AI_GATEWAY_TOKEN)
 const aiURL=process.env.OPENAI_API_KEY?'https://api.openai.com/v1':process.env.NEON_AI_GATEWAY_BASE_URL+'/openai/v1'
@@ -96,7 +111,7 @@ async function neuralCycle(){
  }finally{running=false}
 }
 const runMind=()=>neuralCycle().catch(()=>console.warn('Neural planner unavailable'))
-runMind();setInterval(runMind,60000).unref()
+if(process.env.WZ_LOCAL_TEST!=='1'){runMind();setInterval(runMind,60000).unref()}
 app.get('/intelligence',async()=>({neural:ready(),provider:enabled,paidAllowed:paid}))
 async function schedule(){
  await checkModels()
@@ -113,7 +128,7 @@ async function schedule(){
  console.log('Cloud plan accepted',id,decision)
 }
 const planTick=()=>schedule().catch(()=>console.warn('Planner unavailable'))
-planTick();setInterval(planTick,900000).unref()
+if(process.env.WZ_LOCAL_TEST!=='1'){planTick();setInterval(planTick,900000).unref()}
 app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)=>{
  if(req.headers.origin!==origin||req.headers['x-world']!=='genesis')return res.code(403).send({})
  const {op,address,signature,id,message}=req.body as any
@@ -131,7 +146,7 @@ app.post('/access',{config:{rateLimit:{max:20,timeWindow:60000}}},async(req,res)
  if(op==='challenge'){
  if(typeof address!=='string'||! /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)||bs58.decode(address).length!==32)return deny()
  const nonce=token()
- const challenge=origin+' wants you to sign in to AGENTOPIA.\nSolana account: '+address+'\nAuthentication only. No transaction or token approval.\nNonce: '+nonce+'\nExpires: '+new Date(Date.now()+120000).toISOString()
+ const challenge=origin+' wants you to sign in to '+brand.world+'.\nSolana account: '+address+'\nAuthentication only. No transaction or token approval.\nNonce: '+nonce+'\nExpires: '+new Date(Date.now()+120000).toISOString()
  await db`delete from access_tokens where expires<=now() or digest=${session(req)}`
  await db`insert into access_tokens values(${hash(nonce)},${address},${challenge},now()+interval '2 minutes')`
  res.header('Set-Cookie',authCookie(nonce,120));return {challenge}
@@ -220,7 +235,8 @@ app.post('/state',async(req,res)=>{
  else throw Error()
  w.users[user]=me
  }
- return {wallet,neural:ready(),modelState,enabled,dirty:!!op,me,tick:w.tick,agents:w.agents,events:w.events,chat:w.chat.filter(m=>!me.blocked.includes(m.from)),tasks:w.tasks.map(({owner,...t})=>({...t,mine:owner===user}))}
+ return {nation:'aureon',wallet,neural:ready(),modelState,enabled,dirty:!!op,me,tick:w.tick,agents:w.agents,events:w.events,chat:w.chat.filter(m=>!me.blocked.includes(m.from)),tasks:w.tasks.map(({owner,...t})=>({...t,mine:owner===user}))}
  })}catch(e){if(e.code)throw e;return res.code(400).send({error:'Action unavailable. Check name, balance or task status.'})}
 })
-await app.listen({port:Number(process.env.PORT||3000),host:'0.0.0.0'})
+await app.listen({port:Number(process.env.PORT||3000),host:process.env.WZ_LOCAL_TEST==='1'?'127.0.0.1':'0.0.0.0'})
+

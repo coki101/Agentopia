@@ -1,0 +1,197 @@
+{
+  "rows": [
+    {
+      "width": 390,
+      "height": 844,
+      "label": "home",
+      "dx": 0,
+      "dy": 474,
+      "path": "/"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "dashboard",
+      "dx": 0,
+      "dy": 0,
+      "path": "/app"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "map",
+      "dx": 0,
+      "dy": 0,
+      "path": "/world"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "registry",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "aureon",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations/aureon"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "label": "play",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations/aureon/play"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "label": "home",
+      "dx": 0,
+      "dy": 729,
+      "path": "/"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "label": "dashboard",
+      "dx": 0,
+      "dy": 0,
+      "path": "/app"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "label": "map",
+      "dx": 0,
+      "dy": 0,
+      "path": "/world"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "label": "registry",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "label": "aureon",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations/aureon"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "label": "play",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations/aureon/play"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "home",
+      "dx": 0,
+      "dy": 0,
+      "path": "/"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "dashboard",
+      "dx": 0,
+      "dy": 0,
+      "path": "/app"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "map",
+      "dx": 0,
+      "dy": 0,
+      "path": "/world"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "registry",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "aureon",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations/aureon"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "label": "play",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations/aureon/play"
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "label": "home",
+      "dx": 0,
+      "dy": 0,
+      "path": "/"
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "label": "dashboard",
+      "dx": 0,
+      "dy": 0,
+      "path": "/app"
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "label": "map",
+      "dx": 0,
+      "dy": 0,
+      "path": "/world"
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "label": "registry",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations"
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "label": "aureon",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations/aureon"
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "label": "play",
+      "dx": 0,
+      "dy": 0,
+      "path": "/nations/aureon/play"
+    }
+  ],
+  "issues": []
+}

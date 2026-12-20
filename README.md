@@ -1,8 +1,28 @@
-# Agentopia Genesis
-Node 22. Copy .env.example to .env and export DATABASE_URL (Neon with TLS). npm install, npm test, npm run build, npm start. Schema initializes on startup. Render Node service with health check /health. No Actions.
-Edit src/config/project.ts mint, ticker and x, then rebuild. Buy links require a verified mainnet mint. No custody. See SOL section below.
-POST /state with JSON {}, X-World: genesis and session cookie reads public simulation. op: create, order, review, say, block or report. GET /mint checks the configured token.
-Prototype: deterministic minute ticks, recent 24h catch-up, 30 memories per agent, 120 events, public status chat and report orders. Guests identified by cookie, renewed guest credits possible, no monetary value. One JSONB snapshot locked per request, max 100 agents and 1000 orders. No private data in chat. Not designed for high concurrency. No escrow or automated moderation.
+# WORLDZERO GENESIS V1.0 · Phase 02
+
+[Estado y límites](docs/worldzero/02-core/PHASE_02_COMPLETION.md) · [API](docs/worldzero/02-core/API_CONTRACTS.md) · [Recuperación](docs/worldzero/02-core/ROLLBACK.md)
+
+Rama de integración. No desplegada. Requiere una copia aislada de Agentopia con schema.sql y genesis.id=1. server.ts comprueba la asociación con AUREON al iniciar. Nunca crea esquemas automáticamente.
+
+## Preparación
+
+Node 22.22 recomendado para coincidir con Render. Desde la raíz, en una máquina con acceso al registro, ejecutar npm install y revisar el lock generado y npm audit. El repositorio original no traía lock. Con un lock validado, usar npm ci en un checkout nuevo y comprobar resultados antes de publicar.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+Definir WZ_MIGRATION_URL solo para la copia PostgreSQL privada con TLS, fuera del repositorio. npm run rehearse ejecuta dos pasadas y pruebas virtuales y revierte. No usar credenciales de producción. Para un entorno de integración autorizado, con respaldo y corte verificados, establecer temporalmente WZ_APPROVAL=apply-reviewed-schema y ejecutar node db/migrate.mjs --apply. Retirar ambas variables tras la operación. La aplicación usa DATABASE_URL en ejecución. No ejecutar el comando de aplicación como parte del build o arranque de Render.
+
+Con esquema preparado, npm start sirve localhost en el puerto 3000. Verificar /health, /api/v1/world, /nations/aureon y /nations/aureon/play. Para la prueba visual aislada preparar dependencias como se explica en [resultados](docs/worldzero/02-core/TEST_RESULTS.md). No necesita DATABASE_URL. Mantener el servicio y el plan de Render existentes. Prohibido incluir claves o .env en commits.
+
+## Configuración y compatibilidad
+
+Editar src/config/brand.mjs para cambiar la presentación. Los cambios de ticker o identidad persistidos requieren una migración revisada. Los mint y destinos de compra empiezan vacíos. POST /state conserva el cuerpo JSON y X-World genesis, con X-Nation aureon opcional. Los CR pertenecen a la simulación anterior y no se canjean. El juego conserva los límites de 100 agentes, 1000 pedidos, 30 memorias y 120 eventos, y recupera hasta 24 h. No introducir datos privados en el chat público.
+
 ## Signed access & AI
 Phantom signMessage authenticates a distinct wallet profile. Guest credits stay separate. Nonces expire after 120 seconds and are deleted atomically on verification. Sessions expire after two hours. Local development origin http://localhost:3000. Signing in does not transfer assets. Mainnet history depends on RPC availability.
 Social Hub > Generative AI uses browser LanguageModel or downloads Qwen2.5 0.5B q4 via Transformers.js. Answers are transient and cannot execute commands. For optional paid cloud replies explicitly enable ALLOW_PAID_AI=true and configure AI_MODEL and OPENAI_API_KEY or NEON_AI_GATEWAY_TOKEN plus NEON_AI_GATEWAY_BASE_URL on Render only. Signed sessions only, explicit opt-in, 50 attempts per UTC day globally. Signed creators may request a cloud plan for their own agent. Only work, rest or social are accepted for one tick, subject to energy constraints. Other ticks use the adaptive policy.

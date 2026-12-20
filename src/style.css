@@ -84,3 +84,43 @@ button,input,select,.actions a{transition:border-color .2s,box-shadow .2s}
 @media(min-width:951px){main .brand img{height:5.25dvh}aside .brand img{height:8.7vh}.copy h1{font-size:5.25vw}.copy h3{font-size:1.01vw}.copy p{font-size:1.27vw}.copy a{font-size:.94vw}.world .lenses button{padding-inline:.88em}}
 @media(max-width:950px){.copy h1{transform:none}.view .pay{padding:1em}.wallet .fundLink+button{font-size:0}.wallet .fundLink+button:after{content:"History";font-size:11px}.view .receive svg{max-width:100%}}
 .pay .receive svg{height:168px;width:168px;background:white;border-radius:8px}.view .pay .wallet button{color:var(--ice)}
+/* Phase 02 · registry and national views */
+.portal{min-height:100dvh;background:linear-gradient(90deg,#030913f7 0%,#041223db 40%,#04132333),url(/genesis-vista.png) center/cover;display:flex;flex-direction:column}
+.portalTop,.portalLinks,.portalBody,.portal .citizen{display:flex;align-items:center;gap:2em;flex-wrap:wrap}
+.portalTop{justify-content:space-between;padding:1.2em 5vw;background:#050d19db;border-bottom:var(--line)}
+.portalTop .brand img{height:3.1em}
+.portalLinks a{padding:.75em 0;border-bottom:2px solid transparent}
+.portalLinks a[aria-current]{color:var(--ice);border-color:currentColor}
+.portalBody{flex:1;padding:5vh 6vw;justify-content:space-between}
+.portalBody>div{max-width:45em;min-width:0}
+.portalBody h1{font:600 clamp(2rem,5.6vw,11rem)/1.12 Cinzel,serif;margin:.35em 0;color:#fff}
+.portalBody small{color:var(--gold);letter-spacing:.24em;text-transform:uppercase}
+.portalBody p{max-width:42em;line-height:1.65;color:#d4e4f6}
+.portalBody h2{margin-top:2em}
+.portalBody .primary,.portalBody .btn{margin-top:1.3em}
+.portal .citizen{margin-top:2em;gap:1em}
+.portal .wallet{flex-wrap:wrap}
+.portal .contract{padding:1em 5vw;background:#07121df5}
+.portal .atlas{margin:0;width:min(38vw,47em);padding:1em;border:var(--line);border-radius:1em;background:#071427e8;text-align:center}
+.atlas svg{width:100%;height:auto}
+.ca-address .ca-pending+span{display:block}
+@media(max-width:950px){.portalTop,.portalLinks{gap:1em}.portalBody{align-content:center}.portal .atlas{width:100%}.portal .wallet{height:auto}.portal .contract{height:auto}.portalBody h1{font-size:clamp(1.7rem,8vw,4rem)}}
+
+.portal .contract{margin:0;max-width:100%;width:100%;min-width:0}
+.portal .ca-address,.portal .ca-pending,.portal .ca-status{white-space:normal;overflow-wrap:anywhere}
+.portal .wallet section,.portal .wallet>p{left:0;right:auto;z-index:5;max-width:84vw}
+@media(max-width:950px),(max-aspect-ratio:1/1){
+ .command header>a:first-child{display:inline-flex;font-size:1em}
+ .command header>b{display:none}
+ .portal .contract{display:flex;flex-wrap:wrap;gap:8px;padding:14px}
+ .portal .ca-buttons{flex-wrap:wrap}
+ .portal .ca-address{flex:1 1 100%}
+ .portalBody,.portalLinks,.portalTop,.citizen,.portal .wallet{min-width:0;max-width:100%}
+ .portalBody p{overflow-wrap:anywhere}
+}
+@media(max-width:500px){
+ .deck .world{height:clamp(330px,calc(100dvh - 398px),60dvh)}
+ .portal .ca-buttons button,.portal .ca-buttons a{padding:.75em 1.4em}
+}
+
+.portalBody h1{transform:none;overflow-wrap:anywhere}

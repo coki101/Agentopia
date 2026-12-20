@@ -1,0 +1,73 @@
+#capital{--gold:#ffda90;--edge:1px solid #afcde444;--ink:#07121df0;color:#eaf1f7;background:#0a1321;display:flex;flex-direction:column;height:100dvh;font:550 clamp(13px,.9vw,24px)/1.4 'Manrope Variable',sans-serif}
+#capital *{box-sizing:border-box}
+#capital header{display:flex;gap:.72em;align-items:center;padding:.68em 1.4em;background:#07101bee;border-bottom:var(--edge)}
+#capital :is(a,button,select,input){font:inherit;text-decoration:none;color:inherit;background:#182535;border:var(--edge);border-radius:.5em;cursor:pointer;padding:.65em 1em}
+#capital :is(a,button,select):hover{background:#32485e}
+#capital :focus-visible{outline:2px solid #78eeff;outline-offset:-2px}
+#capital .seal,#capital .worldlink{display:flex;align-items:center;background:none;border:0;padding:0;gap:.8em;font:1.04em Michroma,sans-serif;letter-spacing:.18em}
+#capital .seal img{height:2.5em}
+#capital .worldlink{font:650 .83em 'Manrope Variable';padding-left:2em;margin-left:1em;border-left:var(--edge);border-radius:0;color:#c6d9e8}
+#capital .spacer{flex:1}
+#capital .play,#capital .visit{background:linear-gradient(125deg,#d9a353,#fee1a0);color:#101820;font-weight:800}
+#capital main{flex:1;position:relative;overflow:hidden}
+#capital .viewport,#capital canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#capital :is(.boot,aside,.place,.chart,.tools>div:last-child,.drawer,.move){position:absolute;background:var(--ink);border:var(--edge);border-radius:.85em;box-shadow:0 10px 38px #03122536;backdrop-filter:blur(14px)}
+#capital .drawer{left:1.3em;top:1.3em}
+#capital .boot{left:50%;top:50%;transform:translate(-50%,-50%);padding:2em}
+#capital aside{top:5em;left:1.3em;width:17em;max-height:calc(100% - 6.3em);display:flex;flex-direction:column;padding:1.15em;gap:.85em;z-index:5}
+#capital section{overflow:auto;scrollbar-width:thin;scrollbar-color:#556981 transparent}
+#capital section button,#capital .tools button{background:transparent;border-color:transparent;padding:.54em .7em}
+#capital section button{display:flex;width:100%;align-items:center;text-align:left;gap:1em}
+#capital section span{font-size:.77em;color:#9eb8ce;font-variant-numeric:tabular-nums}
+#capital .chosen{color:var(--gold);background:#473524;border-color:#ffc67977}
+#capital small,#capital .legend{font-size:.8em;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:.7em}
+#capital small img{width:2.7em}
+#capital .legend{font-size:.68em}
+#capital .legend span{color:#ffaaaa}
+#capital .place{right:1.3em;top:1.3em;padding:1.1em 1.3em;width:19em;max-height:62%;overflow:auto}
+#capital .placeTitle{display:block;width:100%;background:none;border:0;text-align:left;font-size:1.3em;letter-spacing:-.02em;font-weight:700;padding:.45em 0 0}
+#capital .place select{width:100%;margin-top:.7em}
+#capital .place p,#capital summary{font-size:.87em;color:#c4d2e0}
+#capital summary{cursor:pointer}
+#capital .visit{margin-top:1em;width:100%}
+#capital .acTag{position:absolute;transform:translate(-50%,-113%);background:#091322dc;border-color:#ffce86ad;color:var(--gold);font-size:.9em;box-shadow:0 6px 12px #0003}
+#capital .chart{right:1.3em;bottom:1.3em;padding:.7em;width:13.6em;text-align:center;letter-spacing:.06em;color:#b5e3ee;font-size:.88em}
+#capital .chart.large{width:min(65vh,77vw);left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%)}
+#capital .chart svg{width:100%;display:block;cursor:crosshair}
+#capital .tools{position:absolute;bottom:1.3em;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#capital .tools>div:last-child{position:relative;padding:.35em}
+#capital .tools button{min-width:5.7em}
+#capital .help{margin-bottom:.55em;font-size:.84em;text-shadow:0 2px 6px #000;background:#091621b8;padding:.35em;border-radius:.5em}
+#capital .move{display:flex;bottom:7.6em;left:50%;transform:translateX(-50%);padding:.3em;touch-action:none}
+#capital .move button{width:44px;height:44px;padding:0;font-size:1.4em;touch-action:none;user-select:none}
+@media(max-width:980px){
+ #capital header{flex-wrap:wrap;padding:.65em;gap:.4em}
+ #capital .seal{font-size:.83em}#capital .worldlink{font-size:.74em;margin:0;padding-left:.6em}
+ #capital header :is(button,a,select),#capital .drawer,#capital .tools button,#capital section button{min-height:44px;padding:.5em .7em}
+ #capital .place{width:16em;right:.7em;top:.7em;padding:.85em;z-index:2}
+ #capital .drawer{left:.7em;top:.7em}#capital aside{left:.7em}
+ #capital .tools{bottom:.8em}#capital .chart{width:10em;bottom:8em;right:.7em}
+ #capital .move{bottom:8em;left:.7em;transform:none;display:grid;grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:630px){
+ #capital .play{order:1}#capital header :is(button,select){order:2;flex:1;min-width:0}
+ #capital .spacer{min-width:12%}
+ #capital .place{width:49vw}#capital .placeTitle{font-size:1.05em}
+ #capital .place small{font-size:.68em}
+ #capital .tools button{min-width:20vw}
+ #capital .chart{width:9em}
+}
+@media(max-height:550px){#capital .chart:not(.large),#capital .help{display:none}#capital .move{bottom:5em;display:flex}}
+
+@media(max-width:630px){#capital header{display:grid;grid-template-columns:1.45fr 1.16fr 1fr .65fr;gap:.3em}#capital .seal{grid-column:1}#capital .worldlink{grid-column:2/4}#capital .spacer{display:none}#capital .play{grid-column:4;white-space:nowrap}#capital header :is(button,a,select){padding:.4em;font-size:.92em}}
+
+#capital .telemetry{position:absolute;top:1em;left:50%;transform:translateX(-50%);background:var(--ink);border:var(--edge);padding:.65em;border-radius:1em;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#capital .telemetry strong{color:var(--gold)}
+#capital .telemetry :is(button,select){margin:.3em .1em;padding:.5em}
+#capital .telemetry small{display:block;color:#9be0ef}
+#capital .move button{font-size:1.15em}
+@media(max-width:980px){#capital .telemetry{top:4.7em;font-size:12px}#capital aside{z-index:4}#capital .telemetry :is(button,select){min-height:40px}}
+@media(max-height:550px){#capital .telemetry{top:.4em;left:auto;right:.5em;transform:none}#capital .move{display:flex;bottom:5em}}
+#capital .place[hidden]{display:none}
+#capital .telemetry label{display:block}
+#capital .telemetry input{max-width:9em}

@@ -1,3 +1,4 @@
+import {brand,paths} from './config/brand.mjs'
 import React,{useEffect,useState} from 'react'
 async function api(data){
  const r=await fetch('/access',{method:'POST',headers:{'Content-Type':'application/json','X-World':'genesis'},body:JSON.stringify(data)})
@@ -30,7 +31,7 @@ export function Wallet({w,refresh}){
  }
  }catch(e){msg(e.message||'Cancelled')}finally{lock(false)}
  }
- return <div className="wallet">{w.wallet&&<a href="#5" className="fundLink">↗ SOL</a>}{w.wallet&&<button type="button" disabled={busy} onClick={()=>run('read')}>Mainnet · Balance & history</button>}<button type="button" disabled={busy} onClick={()=>run(w.wallet?'exit':'login')}>{busy?'Pending…':w.wallet?'Sign out '+w.wallet.slice(0,5)+'…':'Sign in · Phantom'}</button>
+ return <div className="wallet">{w.wallet&&<a href={paths.play+"#5"} className="fundLink">↗ SOL</a>}{w.wallet&&<button type="button" disabled={busy} onClick={()=>run('read')}>Mainnet · Balance & history</button>}<button type="button" disabled={busy} onClick={()=>run(w.wallet?'exit':'login')}>{busy?'Pending…':w.wallet?'Sign out '+w.wallet.slice(0,5)+'…':'Sign in · Phantom'}</button>
  {error&&<p role="alert">{error}</p>}
  {info&&info.address===w.wallet&&<section><button type="button" onClick={()=>set(null)}>Close</button><h3>{info.sol} SOL · Mainnet</h3><a href={'https://explorer.solana.com/address/'+info.address}>{info.address} ↗</a>
  {info.recent?.map(t=><p key={t.signature}><a href={'https://explorer.solana.com/tx/'+t.signature}>{t.signature.slice(0,18)}… · {t.failed?'Failed':'Success'} ↗</a></p>)}
@@ -59,7 +60,7 @@ async function local(a,job,message,progress){
  worker.postMessage({system:context(a,job),message})
  })
 }
-function context(a,job){return 'You are '+a.name+', a fictional '+job+' in Agentopia. Use only the supplied memories for factual claims. Never invent dates or events. The first entry is most recent. If unknown, say so. Reply briefly in the visitor language. Personality: '+a.trait+'. Goal: '+a.goal+'. Memories: '+a.memory.slice(0,3).join(' / ')}
+function context(a,job){return 'You are '+a.name+', a fictional '+job+' in '+brand.nation+'. Use only the supplied memories for factual claims. Never invent dates or events. The first entry is most recent. If unknown, say so. Reply briefly in the visitor language. Personality: '+a.trait+'. Goal: '+a.goal+'. Memories: '+a.memory.slice(0,3).join(' / ')}
 export function Talk({a,job,id,w}){
  const [busy,lock]=useState(false),[reply,set]=useState(''),[cloud,choose]=useState(false)
  return <details><summary>Generative AI · Talk to {a.name}</summary><p>Private session · Local generation may download hundreds of MB on first use. AI responses can be inaccurate.</p>

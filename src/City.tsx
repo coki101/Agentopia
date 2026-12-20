@@ -276,7 +276,7 @@ rings.forEach(o=>{o.rotation.y+=live.current.paused?0:.002})
  button.style.left=50+50*p.x+'%';button.style.top=50-50*p.y+'%'
  }
  })
- return ()=>{renderer.setAnimationLoop(null);ro.disconnect();orbit.dispose();scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>{resources.add(m)});if(o.isInstancedMesh)o.dispose()});resources.forEach(m=>{m.dispose()});sun.shadow.dispose();env?.dispose();renderer.dispose();el.replaceChildren()}
+ return ()=>{renderer.setAnimationLoop(null);ro.disconnect();orbit.dispose();scene.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Line||o instanceof T.Points){resources.add(o.geometry);for(const mat of [o.material].flat())resources.add(mat)}if(o instanceof T.InstancedMesh)o.dispose()});resources.forEach(m=>{m.dispose()});sun.shadow.dispose();env?.dispose();renderer.dispose();el.replaceChildren()}
  },[avatar,quality,command])
  return <><div className="city" style={{visibility:mode==='Vista'?'hidden':'visible'}} ref={host}/>
  {mode==='Vista'&&<div className="panorama">

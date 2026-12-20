@@ -5,30 +5,24 @@ const Payment=React.lazy(()=>import('./Payment'))
 import {Wallet,Talk} from './Access'
 import React,{useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {project} from './config/project'
-import {isMintAddress} from './config/contract.mjs'
+import {brand,paths,legacyTarget} from './config/brand.mjs'
+import {Portal} from './Portal'
+import {useMint} from './config/useMint'
 import {City,sites} from './City'
 import {jobs,zones} from '../engine.mjs'
 import './style.css'
 import {Icon,Command,World} from './Genesis'
 const tabs='World|Agents|Social Hub|Agent Factory|Marketplace|Economy|Memory Vault|Events|Security|Analytics|Profile|Settings|Technology|Roadmap'.split('|')
-const link=i=>'/app#'+i
-const logo=<a href="/" className="brand"><img alt="" src="/crest.png"/>AGENTOPIA</a>
-function Contract(){
- const mint=project.mint.trim(),ticker='$'+project.ticker.replace(/^\$/,'')
- const syntactic=isMintAddress(mint)
- const [verified,setVerified]=useState(false),[checking,setChecking]=useState(syntactic),[copyState,setCopyState]=useState('COPY CA')
- useEffect(()=>{
-  if(!syntactic)return
-  const controller=new AbortController()
-  const verify=()=>fetch('/mint',{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():false).then(v=>{setVerified(v===true);setChecking(false)}).catch(()=>{if(!controller.signal.aborted){setVerified(false);setChecking(false)}})
-  verify();const interval=setInterval(verify,90000)
-  return ()=>{clearInterval(interval);controller.abort()}
- },[syntactic])
+
+const logo=<a href="/" className="brand"><img alt="" src="/wz.svg"/>{brand.world}</a>
+function Contract({currency='global'}){
+ const {mint,valid:syntactic,verified,checking,buy,active}=useMint(currency)
+ const ticker='$'+brand.tokens[currency].ticker.replace(/^\$/,'')
+ const [copyState,setCopyState]=useState('COPY CA')
  useEffect(()=>{if(copyState==='COPY CA')return;const timer=setTimeout(()=>setCopyState('COPY CA'),2400);return ()=>clearTimeout(timer)},[copyState])
- const status=!mint?'Pending launch':!syntactic?'Invalid mint format':checking?'Verifying on Solana mainnet':verified?'Verified on Solana mainnet':'Mint not verified · buy disabled'
+ const status=!mint?'No official mint configured · Copy and buy unavailable':!syntactic?'Invalid mint format':checking?'Verifying on Solana mainnet':verified?(buy?'Verified on Solana mainnet':'Verified mint · No approved buy link'):'Mint not verified · buy disabled'
  const copyCA=async()=>{
-  if(!syntactic)return
+  if(!active())return
   try{await navigator.clipboard.writeText(mint);setCopyState('COPIED')}
   catch{setCopyState('SELECT CA');const el=document.getElementById('agentopia-mint');if(el){const range=document.createRange();range.selectNodeContents(el);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range)}}
  }
@@ -36,19 +30,13 @@ function Contract(){
   <div className="ca-heading"><i className="sol"/><span>SOLANA · {ticker}</span></div>
   <div className="ca-address"><code id="agentopia-mint" className={!syntactic?'ca-pending':''} title="Full contract address">{mint||'Awaiting official token launch'}</code><span className={'ca-status '+(verified?'verified':'')} role="status">{status}</span></div>
   <div className="ca-buttons"><button type="button" className="ca-copy" disabled={!verified} onClick={copyCA}><Icon n={12}/>{copyState}</button>
-  {syntactic&&verified?<a className="primary ca-buy" target="_blank" rel="noopener noreferrer" href={'https://jup.ag/swap/SOL-'+encodeURIComponent(mint)}>BUY {ticker} ↗</a>:<button type="button" className="primary ca-buy" disabled><Icon n={4}/>BUY {ticker}</button>}</div>
+  {syntactic&&verified&&buy?<a className="primary ca-buy" target="_blank" rel="noopener noreferrer" onClick={e=>{if(!active())e.preventDefault()}} href={buy}>BUY {ticker} ↗</a>:<button type="button" className="primary ca-buy" disabled><Icon n={4}/>BUY {ticker}</button>}</div>
  </section>
 }
 
 function Stats({w}){
  const done=w?.tasks.filter(t=>t.phase===5).length
- return <section className="stats"><b><Icon n={0}/>World Simulation <i className="signal"/></b>{['Active Agents','World Population','Completed Tasks','Economic Activity'].map((l,i)=><div key={l}><Icon n={[1,2,13,5][i]}/><strong>{w?[w.agents.filter(a=>a.energy>=20).length,w.agents.length,done,done*5+' CR'][i]:'—'}</strong><small>{l}</small></div>)}</section>
-}
-function Home({w}){
- return <main><header>{logo}<nav>{[0,1,4,12,13].map(i=><a key={tabs[i]} href={link(i)}>{i===1?'AI Agents':tabs[i]}</a>)}</nav>{/^https:\/\/x\.com\//.test(project.x)?<a href={project.x}>𝕏</a>:<span title="Official account pending" role="img" aria-label="X account pending">𝕏</span>}<a className="primary" href="/app">LAUNCH APP</a></header>
- <article><div className="copy"><b>GENESIS</b><h1>AGENTOPIA</h1><h3>THE CIVILIZATION OF AUTONOMOUS INTELLIGENCE</h3><p>A world where intelligence lives, works and evolves.</p>
- <a className="primary" href={link(3)}>ENTER AGENTOPIA</a><a className="btn" href={link(0)}>EXPLORE WORLD　↗</a></div></article>
- <Contract/><Stats w={w}/><footer>{['Autonomous Intelligence','Digital Society','Agent Economy'].map((l,i)=><a key={l} style={{backgroundPosition:'center,'+'center '+i*50+'%'}} href={link([1,2,4][i])}><small>0{i+1}　/　GENESIS</small>{l}<span>↗</span></a>)}</footer></main>
+ return <section className="stats"><b><Icon n={0}/>Aureon Simulation <i className="signal"/></b>{['Active Agents','AI Residents','Completed Tasks','Virtual Activity'].map((l,i)=><div key={l}><Icon n={[1,2,13,5][i]}/><strong>{w?[w.agents.filter(a=>a.energy>=20).length,w.agents.length,done,done*5+' CR'][i]:'—'}</strong><small>{l}</small></div>)}</section>
 }
 const route=()=>tabs[+location.hash.slice(1)]?+location.hash.slice(1):0
 function App(){
@@ -57,21 +45,21 @@ function App(){
  const [i,go]=useState(route)
  const send=React.useCallback(async(data:Record<string,unknown>={})=>{
  try{
- const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json','X-World':'genesis'},body:JSON.stringify(data)})
+ const r=await fetch('/state',{method:'POST',headers:{'Content-Type':'application/json','X-World':'genesis','X-Nation':'aureon'},body:JSON.stringify(data)})
  if(!r.ok){if(r.status===400)return say('Action unavailable. Check name, balance or task status.');throw Error()}
  set(await r.json());status(true);if(data.op)say('Saved · '+data.op)
  }catch{status(false);say('Connection interrupted · retrying')}
  },[])
  useEffect(()=>{send();const timer=setInterval(()=>send(),10000);window.onhashchange=()=>{go(route());say('')};return ()=>{clearInterval(timer);window.onhashchange=null}},[send])
- if(location.pathname==='/')return <Home w={w}/>
- if(!w)return <p>{notice||'Connecting to Genesis…'}</p>
+
+ if(!w)return <p>{notice||'Connecting to Aureon…'}</p>
  let a=w.agents[selected],picker=<select value={selected} onChange={e=>select(+e.target.value)}>{w.agents.map((b,k)=><option key={b.name} value={k}>{b.name} · {jobs[b.job]}</option>)}</select>
  const pick=k=>{location.hash=String([9,5,1,3,2,10,4,7,3,6,8,4][k])}
  function submit(e){
  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));send(i===3?{...d,op:'create',job:+d.job,color}:{op:'say',message:d.message,id:selected});e.target.reset()
  }
  return <Command {...{tabs,i,w,online,logo}} wallet={<Wallet w={w} refresh={send}/>}>
- {i===0?<World {...{w,selected,select,paused,quality,pick,online}}/>:<section className={"view module"+i} key={i}><b>GENESIS　 /　 {w.me.credits} CR</b><h2><Icon n={i}/>{tabs[i]}</h2>{notice&&<p role="status">{notice}</p>}
+ {i===0?<World {...{w,selected,select,paused,quality,pick,online}}/>:<section className={"view module"+i} key={i}><b>{brand.nation}　 /　 {w.me.credits} CR</b><h2><Icon n={i}/>{tabs[i]}</h2>{notice&&<p role="status">{notice}</p>}
  {[1,2,4,6].includes(i)&&picker}
  {[1,2,4].includes(i)&&<Directory {...{w,select,selected,i}}/>}
  {i===6&&<Archive a={a} key={selected}/>}
@@ -93,4 +81,11 @@ function App(){
  {i===13&&<p>Genesis · Agent creation and field reports. Available · Local generative chat and signed Phantom identity.</p>}
  </section>}</Command>
 }
-createRoot(document.getElementById('root')).render(<App/>)
+const redirect=legacyTarget(location.pathname,location.search,location.hash)
+if(redirect)location.replace(redirect)
+else{
+ document.title=brand.world+' · '+(location.pathname.startsWith(paths.nation)?brand.nation:brand.slogan)
+ createRoot(document.getElementById('root')!).render(
+  location.pathname===paths.play?<App/>:<Portal contract={<Contract currency="national"/>}/>
+ )
+}
