@@ -1,0 +1,5 @@
+# Contrato de lectura
+
+El registro existente de /api/v1/nations/aureon/cities identifica aureon-city. Los recursos de /api/v1/cities/aureon-city/{districts,buildings,infrastructure,navigation} exigen nationId=aureon. Paginación por limit de 1 a 100 y offset, orden estable por ID. Ejemplo de detalle en /api/v1/cities/aureon-city/buildings/ac-d06-b5?nationId=aureon. Los identificadores malformados devuelven 400 y otro ámbito o registro desconocido devuelve 404. Se consulta solo la nación activa, con parámetros SQL y clave compuesta. Son metadatos públicos sin saldos ni identificadores personales. No se añadió una ruta de escritura.
+
+db/005-city.sql crea la tabla y restringe los permisos públicos. El migrador inserta desde capitalPlan mediante ON CONFLICT DO NOTHING. Al volver a ejecutar, preserva los registros existentes. Un cambio posterior del catálogo requiere migración explícita. Comprobar privilegios SELECT de la cuenta de ejecución en el destino. No iniciar con una base vacía sin el registro previo genesis.
