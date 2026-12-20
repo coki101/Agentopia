@@ -20,7 +20,10 @@ test('only X profile URLs',()=>{
 })
 test('missing official contracts fail closed and buy destination must match',()=>{
  for(const token of Object.values(brand.tokens))assert.equal(buyLink({...token,mint:''}),'')
- const t={network:'mainnet-beta',mint:'example',decimals:6,buy:'https://jup.ag/swap/SOL-example'}
+ const mint='1'.repeat(32)
+ const t={network:'mainnet-beta',mint,decimals:6,buy:'https://jup.ag/swap/SOL-'+mint}
+ assert.equal(buyLink({...t,buy:'jupiter'}),t.buy)
+ for(const field of [{mint:'bad'},{network:'devnet'},{decimals:256},{decimals:-1}])assert.equal(buyLink({...t,...field}),'')
  assert.equal(buyLink(t),t.buy)
  for(const buy of [t.buy+'?to=x',t.buy+'2',t.buy.replace('jup.ag','jup.ag.example')])assert.equal(buyLink({...t,buy}),'')
 })

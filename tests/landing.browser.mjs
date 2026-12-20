@@ -4,7 +4,7 @@ import {mkdirSync} from 'node:fs'
 const root='http://127.0.0.1:3000',dir='tmp/landing/'
 mkdirSync(dir,{recursive:true})
 const chrome=process.env.QA_CHROME_MODULE?(await import(process.env.QA_CHROME_MODULE)).default:null
-const b=await chromium.launch({executablePath:chrome?await chrome.executablePath():undefined,args:[...(chrome?.args||[]),'--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']})
+const b=await chromium.launch(process.env.QA_CHANNEL?{channel:process.env.QA_CHANNEL}:{executablePath:chrome?await chrome.executablePath():undefined,args:[...(chrome?.args||[]),'--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']})
 console.log(b.version())
 try{
  const p=await b.newPage({viewport:{width:1366,height:768},hasTouch:true})

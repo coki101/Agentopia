@@ -1,3 +1,4 @@
+import {isMintAddress} from './contract.mjs'
 // Public configuration. Stable IDs are distinct from display names and tickers.
 export const brand = {
   world:'WORLDZERO', nation:'AUREON', capital:'Aureon City',
@@ -14,9 +15,9 @@ export function legacyTarget(path,query,hash){
   return path===paths.dashboard && /^#(?:[0-9]|1[0-3])$/.test(hash) ? paths.play+query+hash : null
 }
 export function buyLink(token){
-  if(!token.mint||!token.buy||token.network!=='mainnet-beta'||!Number.isInteger(token.decimals))return ''
+  if(!isMintAddress(token.mint)||!token.buy||token.network!=='mainnet-beta'||!Number.isInteger(token.decimals)||token.decimals<0||token.decimals>255)return ''
   try{
-    const url=new URL(token.buy)
+    const url=new URL(token.buy==='jupiter'?'https://jup.ag/swap/SOL-'+token.mint:token.buy)
     return url.origin==='https://jup.ag'&&!url.username&&!url.password&&!url.search&&!url.hash&&url.pathname==='/swap/SOL-'+token.mint?url.href:''
   }catch{return ''}
 }

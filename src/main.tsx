@@ -5,9 +5,9 @@ const Payment=React.lazy(()=>import('./Payment'))
 import {Wallet,Talk} from './Access'
 import React,{useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {brand,paths,legacyTarget,buyLink} from './config/brand.mjs'
+import {brand,paths,legacyTarget} from './config/brand.mjs'
 import {Portal} from './Portal'
-import {isMintAddress} from './config/contract.mjs'
+import {useMint} from './config/useMint'
 import {City,sites} from './City'
 import {jobs,zones} from '../engine.mjs'
 import './style.css'
@@ -16,21 +16,13 @@ const tabs='World|Agents|Social Hub|Agent Factory|Marketplace|Economy|Memory Vau
 
 const logo=<a href="/" className="brand"><img alt="" src="/wz.svg"/>{brand.world}</a>
 function Contract({currency='global'}){
- const project=brand.tokens[currency],buy=buyLink(project)
- const mint=project.mint.trim(),ticker='$'+project.ticker.replace(/^\$/,'')
- const syntactic=isMintAddress(mint)
- const [verified,setVerified]=useState(false),[checking,setChecking]=useState(syntactic),[copyState,setCopyState]=useState('COPY CA')
- useEffect(()=>{
-  if(!syntactic)return
-  const controller=new AbortController()
-  const verify=()=>fetch('/mint?currency='+currency,{signal:controller.signal,cache:'no-store'}).then(r=>r.ok?r.json():false).then(v=>{setVerified(v===true);setChecking(false)}).catch(()=>{if(!controller.signal.aborted){setVerified(false);setChecking(false)}})
-  verify();const interval=setInterval(verify,90000)
-  return ()=>{clearInterval(interval);controller.abort()}
- },[syntactic,currency])
+ const {mint,valid:syntactic,verified,checking,buy,active}=useMint(currency)
+ const ticker='$'+brand.tokens[currency].ticker.replace(/^\$/,'')
+ const [copyState,setCopyState]=useState('COPY CA')
  useEffect(()=>{if(copyState==='COPY CA')return;const timer=setTimeout(()=>setCopyState('COPY CA'),2400);return ()=>clearTimeout(timer)},[copyState])
  const status=!mint?'No official mint configured · Copy and buy unavailable':!syntactic?'Invalid mint format':checking?'Verifying on Solana mainnet':verified?(buy?'Verified on Solana mainnet':'Verified mint · No approved buy link'):'Mint not verified · buy disabled'
  const copyCA=async()=>{
-  if(!syntactic)return
+  if(!active())return
   try{await navigator.clipboard.writeText(mint);setCopyState('COPIED')}
   catch{setCopyState('SELECT CA');const el=document.getElementById('agentopia-mint');if(el){const range=document.createRange();range.selectNodeContents(el);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range)}}
  }
@@ -38,7 +30,7 @@ function Contract({currency='global'}){
   <div className="ca-heading"><i className="sol"/><span>SOLANA · {ticker}</span></div>
   <div className="ca-address"><code id="agentopia-mint" className={!syntactic?'ca-pending':''} title="Full contract address">{mint||'Awaiting official token launch'}</code><span className={'ca-status '+(verified?'verified':'')} role="status">{status}</span></div>
   <div className="ca-buttons"><button type="button" className="ca-copy" disabled={!verified} onClick={copyCA}><Icon n={12}/>{copyState}</button>
-  {syntactic&&verified&&buy?<a className="primary ca-buy" target="_blank" rel="noopener noreferrer" href={buy}>BUY {ticker} ↗</a>:<button type="button" className="primary ca-buy" disabled><Icon n={4}/>BUY {ticker}</button>}</div>
+  {syntactic&&verified&&buy?<a className="primary ca-buy" target="_blank" rel="noopener noreferrer" onClick={e=>{if(!active())e.preventDefault()}} href={buy}>BUY {ticker} ↗</a>:<button type="button" className="primary ca-buy" disabled><Icon n={4}/>BUY {ticker}</button>}</div>
  </section>
 }
 

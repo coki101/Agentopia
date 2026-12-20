@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {brand,buyLink,paths} from '../config/brand.mjs'
-import {isMintAddress} from '../config/contract.mjs'
+import {brand,paths} from '../config/brand.mjs'
+import {useMint} from '../config/useMint'
 import {xLink,validTerritory} from './geography.mjs'
 import '@fontsource-variable/manrope'
 import '@fontsource/michroma/latin-400.css'
@@ -32,20 +32,10 @@ function Badge({name}:{name:'worldzero'|'aureon'}){
  return <span aria-hidden="true" className="badge" ref={el}><img src={name==='worldzero'?'/wz.svg':'/aureon.svg'} alt=""/></span>
 }
 function Token({kind}:{kind:'global'|'national'}){
- const t=brand.tokens[kind],mint=t.mint.trim(),valid=isMintAddress(mint),url=buyLink(t)
- const [ok,verify]=useState(false),[status,notify]=useState(''),[checking,check]=useState(valid)
- useEffect(()=>{
-  if(!valid)return
-  const c=new AbortController()
-  async function load(){
-   try{const r=await fetch('/mint?currency='+kind,{cache:'no-store',signal:c.signal});verify(r.ok&&(await r.json())===true)}
-   catch{verify(false)}finally{check(false)}
-  }
-  load();const timer=setInterval(load,90000)
-  return ()=>{clearInterval(timer);c.abort()}
- },[kind,valid])
+ const t=brand.tokens[kind],{mint,valid,verified:ok,buy:url,checking,active}=useMint(kind)
+ const [status,notify]=useState('')
  async function copy(){
-  if(!ok)return
+  if(!active())return
   try{await navigator.clipboard.writeText(mint);notify('Copied')}
   catch{notify('Select address to copy')}
   setTimeout(()=>notify(''),3200)
@@ -54,7 +44,7 @@ function Token({kind}:{kind:'global'|'national'}){
   <img src={kind==='global'?'/wz.svg':'/aureon.svg'} alt=""/><b>{t.ticker}</b>
   <div className="mint">{valid&&<code>{mint}</code>}<span role="status">{status||(!mint?'Contract pending':!valid?'Invalid address':checking?'Checking mint…':!ok?'Unverified':url?'Verified mint':'Buy link pending')}</span></div>
   <button onClick={copy} disabled={!ok} aria-label={'Copy CA '+t.ticker}><I n="copy"/> Copy CA</button>
-  {ok&&url?<a href={url} target="_blank" rel="noopener noreferrer">Buy <I n="open"/></a>:<button disabled>Buy <I n="open"/></button>}
+  {ok&&url?<a onClick={e=>{if(!active())e.preventDefault()}} href={url} target="_blank" rel="noopener noreferrer">Buy <I n="open"/></a>:<button disabled>Buy <I n="open"/></button>}
  </div>
 }
 function Globe({places}:{places:Place[]}){

@@ -3,7 +3,7 @@ import postgres from 'postgres'
 import {randomBytes,createHash} from 'node:crypto'
 import {install} from './core/install.mjs'
 import {assertGame} from './core/game.mjs'
-import {brand,paths} from './src/config/brand.mjs'
+import {brand,paths,buyLink} from './src/config/brand.mjs'
 import bs58 from 'bs58'
 import {agent,advance,genesis,review,jobs} from './engine.mjs'
 import {hash,token,check,prompt} from './identity.mjs'
@@ -30,10 +30,14 @@ app.get('/mint',async req=>{
  const key=(req.query as {currency?:string})?.currency??'global'
  if(key!=='global'&&key!=='national')return false
  const project=brand.tokens[key]
+ const {expected,decimals}=req.query as {expected?:string,decimals?:string}
+ if(expected!==undefined&&(expected!==project.mint||decimals!==String(project.decimals)))return false
  if(!project.mint||project.network!=='mainnet-beta'||!Number.isInteger(project.decimals))return false
  try{
  if(bs58.decode(project.mint).length!==32)return false
- return await validMint(project.mint,project.decimals)
+ const verified=await validMint(project.mint,project.decimals)
+ if(expected===undefined||!verified)return verified
+ return {mint:project.mint,verified,buy:buyLink(project)}
  }catch{return false}
 })
 async function change(fn){

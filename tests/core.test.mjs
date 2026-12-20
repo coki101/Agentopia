@@ -23,7 +23,7 @@ test('legacy deep links preserve query and fragment',()=>{
  assert.equal(legacyTarget('/app','','#14'),null)
 })
 test('unconfigured token actions are disabled independently',()=>{
- for(const t of Object.values(brand.tokens)){assert.equal(t.mint,'');assert.equal(buyLink(t),'')}
+ for(const t of Object.values(brand.tokens)){assert.equal(buyLink({...t,mint:''}),'')}
  assert.equal(buyLink({...brand.tokens.global,mint:'test',decimals:9,buy:'https://example.org'}),'')
 })
 test('only global assignment grants authority',()=>{

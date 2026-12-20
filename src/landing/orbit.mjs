@@ -45,12 +45,14 @@ void main(){
 export function createGlobe(host,places,map,select,failed){
  const small=matchMedia('(max-width: 800px)').matches
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
- const renderer=new T.WebGLRenderer({alpha:true,antialias:!small,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:!small&&innerWidth*devicePixelRatio<2200,powerPreference:'high-performance'})
  const canvas=renderer.domElement,scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.05,30)
  canvas.tabIndex=0;canvas.setAttribute('aria-label','Globe. Arrow keys rotate, plus and minus zoom. Choose a nation from the list for direct access.')
  canvas.className='orbitCanvas';host.prepend(canvas)
  const loader=new T.TextureLoader(),textures=[],ray=new T.Raycaster()
  let disposed=false,ready=0,visible=true,frame=0,last=0,start=0,elapsed=0,frames=0,ratio=Math.min(devicePixelRatio,small?1.35:1.75)
+ const projected=new T.Vector3()
+ let lastRadius=-1,limit=1,avg=16,samples=0
  let longitude=-6,latitude=map?7:-7,zoom=1,targetX=longitude,targetY=latitude,targetZ=zoom
  let width=1,height=1,spin=!motion.matches,hover='',selected='',dirty=true,slow=0
  const markers=[...host.querySelectorAll('[data-marker]')]
@@ -79,10 +81,17 @@ export function createGlobe(host,places,map,select,failed){
  const sunlight=new T.DirectionalLight(0xffe6ce,3)
  scene.add(pin,sunlight)
  function request(){if(!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(draw)}
- function resize(){
+ function resize(reset=true){
   width=host.clientWidth;height=host.clientHeight
   if(!width||!height)return
-  renderer.setPixelRatio(ratio);renderer.setSize(width,height,false)
+  // Scale canvas pixels independently of DOM and raycasting.
+  if(reset){
+   lastRadius=-1
+   limit=Math.min(devicePixelRatio,small?1.35:1.75,Math.sqrt(1500000/(width*height)))
+   ratio=limit
+   avg=16;samples=0;slow=0
+  }
+  renderer.setDrawingBufferSize(width,height,ratio)
   camera.aspect=width/height
   dirty=true;request()
  }
@@ -96,28 +105,38 @@ export function createGlobe(host,places,map,select,failed){
   const smooth=motion.matches?1:1-Math.exp(-dt*8)
   longitude+=(targetX-longitude)*smooth;latitude+=(targetY-latitude)*smooth;zoom+=(targetZ-zoom)*smooth
   const radius=Math.min(width*(map?.435:.54),height*(map?.438:1.04))*zoom
-  if(!map){
-   host.style.setProperty('--flare-x',width*.545-radius*.65+'px')
-   host.style.setProperty('--flare-y',Math.min(height*.16,36)+radius*.24+'px')
-  }
   const distance=3.45
-  camera.fov=2*Math.atan(height/(2*radius*Math.sqrt(distance*distance-1)))/rad
-  camera.setViewOffset(width,height,map?0:-width*.045,map?0:height*.5-(Math.min(height*.16,36)+radius),width,height)
+  if(radius!==lastRadius){
+   lastRadius=radius
+   if(!map){
+    host.style.setProperty('--flare-x',width*.545-radius*.65+'px')
+    host.style.setProperty('--flare-y',Math.min(height*.16,36)+radius*.24+'px')
+   }
+   camera.fov=2*Math.atan(height/(2*radius*Math.sqrt(distance*distance-1)))/rad
+   camera.setViewOffset(width,height,map?0:-width*.045,map?0:height*.5-(Math.min(height*.16,36)+radius),width,height)
+  }
   camera.position.copy(xyz(longitude,latitude,distance));camera.lookAt(0,0,0);camera.updateMatrixWorld()
   uniforms.sun.value.copy(xyz(-77+elapsed*.7,39));sunlight.position.copy(uniforms.sun.value)
   uniforms.time.value=elapsed
   for(let i=0;i<positions.length;i++){
-   const id=places[i].id,v=positions[i],m=markers[i],p=v.clone().project(camera)
+   const id=places[i].id,v=positions[i],m=markers[i],p=projected.copy(v).project(camera)
    outlines[i].material.opacity=id===selected||id===hover?1:.5
    if(m){
     m.hidden=v.dot(camera.position)<1.07||Math.abs(p.x)>.95||Math.abs(p.y)>.96
-    if(!m.hidden){m.style.left=(p.x+1)*50+'%';m.style.top=(1-p.y)*50+'%'}
+    if(!m.hidden){m.style.transform='translate3d('+((p.x+1)*width/2)+'px,'+((1-p.y)*height/2)+'px,0) translate(-.6em,-50%)'}
    }
   }
   renderer.render(scene,camera)
-  canvas.dataset.ready='true'
-  if(frames++>5&&ms>45&&ms<5000)slow++
-  if(slow>=8&&ratio>.78){ratio=Math.max(.78,ratio*.82);slow=0;resize()}
+  if(!frames++)canvas.dataset.ready='true'
+  // Respond to sustained pressure, not isolated frames.
+  if(drift&&ms<350&&frames>5){
+   avg+=.15*(ms-avg)
+   slow=avg>23?slow+1:0
+   samples=avg<17.5?samples+1:0
+   const floor=Math.min(limit,Math.max(.34,Math.min(.7,Math.sqrt(230000/(width*height)))))
+   const next=slow>=10?Math.max(floor,ratio*.8):samples>=240?Math.min(limit,ratio*1.1):ratio
+   if(next!==ratio){ratio=next;slow=samples=0;avg=17;resize(false)}
+  }
   if(frames%10===1||dirty){
    const info=renderer.info
    canvas.dataset.stats=JSON.stringify({frames,ms,draws:info.render.calls,triangles:info.render.triangles,textures:info.memory.textures,geometries:info.memory.geometries,dpr:ratio,longitude,zoom,elapsed:now-start})
