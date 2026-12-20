@@ -17,7 +17,7 @@ try{
   const [before]=await sql`select state from public.genesis where id=1 for update`
   assert.ok(before,'Existing genesis row required')
   for(let i=0;i<(mode==='--apply'?1:2);i++){
-   for(const name of ['001-schema','002-ledger','003-seed','004-atlas','005-city','006-mobility'])await sql.unsafe(read(name+'.sql')).simple()
+   for(const name of ['001-schema','002-ledger','003-seed','004-atlas','005-city','006-mobility','007-living'])await sql.unsafe(read(name+'.sql')).simple()
    for(const [kind,features] of Object.entries(capitalPlan())){
     await sql`insert into wz.city_features(nation_id,city_id,kind,id,body)
       select item->>'nationId',item->>'cityId',${kind},item->>'id',item from jsonb_array_elements(${sql.json(features)}::jsonb) item

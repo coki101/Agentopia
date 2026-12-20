@@ -71,3 +71,16 @@
 #capital .place[hidden]{display:none}
 #capital .telemetry label{display:block}
 #capital .telemetry input{max-width:9em}
+
+#capital .citytime,#capital .indoorBar{position:absolute;z-index:3;top:1em;right:1em;color:var(--gold);max-width:90%;background:var(--ink);border:var(--edge);border-radius:.7em}
+#capital .citytime section{padding:.75em;width:min(22em,85vw);overflow:auto;max-height:53dvh}
+#capital .citytime section button{display:block;width:100%;margin:.2em 0;text-align:left}
+#capital .indoorBar{padding:.65em}
+#capital .indoorBar button{margin-left:1em}
+#capital.immersive main>:not(.viewport,.indoorBar,.move),#capital.immersive header{display:none}
+#capital.immersive .move button:nth-child(n+5){display:none}
+@media(max-width:980px){#capital .citytime{top:.5em;right:.5em;font-size:11px}}
+#capital .citytime~.place{top:4.7em;max-height:calc(100% - 11em)}
+#capital .citytime section button{min-height:32px}
+#capital .indoorBar{display:flex;align-items:center;gap:.45em}
+#capital .citytime>button{padding:.55em .86em}

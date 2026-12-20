@@ -1,3 +1,4 @@
+import {rideState} from './living.mjs'
 import {randomBytes,createHmac} from 'node:crypto'
 import {deny} from './shared.mjs'
 import {capitalPlan} from './city-plan.mjs'
@@ -41,6 +42,7 @@ export function registerMobility({app,db,identify,origin}){
    join wz.citizenships c on c.nation_id=b.nation_id and c.user_id=b.user_id and c.active
    join wz.nations n on n.id=a.nation_id and n.status='active'
    where a.nation_id='aureon' and a.city_id='aureon-city' and a.user_id=${id}
+   and not exists(select 1 from wz.transit_services t where t.user_id=b.user_id and t.nation_id=b.nation_id and t.city_id=b.city_id)
    and b.updated_at>clock_timestamp()-interval '10 seconds' and a.updated_at>clock_timestamp()-interval '10 seconds'
    and abs((a.snapshot->>'x')::float-(b.snapshot->>'x')::float)<150
    and abs((a.snapshot->>'z')::float-(b.snapshot->>'z')::float)<150
@@ -51,8 +53,12 @@ export function registerMobility({app,db,identify,origin}){
  })
  app.get(path,async req=>{
   const id=await owner(req)
-  const [row]=await db`select snapshot,revision from wz.mobility_sessions where user_id=${id} and nation_id='aureon' and city_id='aureon-city'`
-  return row||{snapshot:initial(),revision:0}
+  return db.begin(async sql=>{
+   const [row]=await sql`select snapshot,revision from wz.mobility_sessions where user_id=${id} and nation_id='aureon' and city_id='aureon-city' for update`
+   if(!row)return {snapshot:initial(),revision:0}
+   const riding=await rideState(sql,id,row)
+   return riding?{...row,riding}:row
+  })
  })
  app.post(path,async req=>{
   if(req.headers.origin!==origin||req.headers['x-world']!=='worldzero'||req.headers['sec-fetch-site']==='cross-site')deny(403)
@@ -63,6 +69,7 @@ export function registerMobility({app,db,identify,origin}){
    if(!active)deny(403)
    await sql`insert into wz.mobility_sessions(nation_id,city_id,user_id,snapshot) values('aureon','aureon-city',${id},${sql.json(initial())}) on conflict do nothing`
    const [row]=await sql`select *,extract(epoch from clock_timestamp()-updated_at) as elapsed from wz.mobility_sessions where nation_id='aureon' and city_id='aureon-city' and user_id=${id} for update`
+   if(await rideState(sql,id,row))deny(409)
    if(row.last_request===requestId)return {snapshot:row.snapshot,revision:row.revision}
    if(row.revision!==revision)deny(409)
    if(row.revision&&row.elapsed<.35)deny(429)

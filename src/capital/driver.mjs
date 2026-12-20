@@ -25,7 +25,7 @@ export function driver(data,city,keys){
  }
  function action(k){
   if(k==='p'){paused=!paused;keys.clear();return}
-  if(!state||paused)return
+  if(!state||paused||sync.ride)return
   if(k==='h')homeRequested=true
   notice=''
   if(k==='c')first=!first
@@ -63,7 +63,7 @@ export function driver(data,city,keys){
   const stick=i=>Math.abs(pad?.axes[i])>.15?pad.axes[i]:0
   const input={forward:axis('w','s')||-stick(1),side:axis('d','a')||stick(0),lift:axis('e','q')||+pressed(5)-+pressed(4),
    jump:keys.has(' ')||pressed(0),brake:keys.has(' ')||pressed(1),low:keys.has('x'),fast:keys.has('shift')||pressed(7),home:homeRequested||keys.has('h')}
-  if(!paused){
+  if(!paused&&!sync.ride){
    const flags=+input.low+2*input.fast+4*input.jump+8*input.brake+16*input.home
    const target=yaw-stick(2)*sense*dt*2
    let turn=Math.min(.15,Math.max(-.15,target-state.yaw))

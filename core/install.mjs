@@ -1,3 +1,4 @@
+import {registerLiving} from './living.mjs'
 import {registerMobility} from './mobility.mjs'
 import {registerCapital} from './capital.mjs'
 import {registerWorld} from './world.mjs'
@@ -18,5 +19,6 @@ export function install(app,db,session,origin){
  registerWorld(env)
  registerCapital(env)
  registerMobility(env)
+ registerLiving(env)
  registerNational(env)
 }

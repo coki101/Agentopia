@@ -1,3 +1,6 @@
+import {room} from './room.mjs'
+import {urban} from './urban.mjs'
+import {transit} from './living.mjs'
 import {propulsion} from './audio.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -122,7 +125,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  }
  function wideDistance(h){return Math.max(100,h*1.14)}
  function key(k,down){
-  if(down&&!keys.has(k)&&!orbit.enabled)drive.action(k)
+  if(!inside&&!ride&&down&&!keys.has(k)&&!orbit.enabled)drive.action(k)
   if(down)keys.add(k);else keys.delete(k)
   dirty=true
  }
@@ -142,6 +145,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  })
  on(canvas,'pointermove',e=>{
   if(!previous||orbit.enabled)return
+  if(inside){indoorYaw-=(e.clientX-previous[0])*.005;previous=[e.clientX,e.clientY];return}
   yaw-=(e.clientX-previous[0])*.005*(hud?.sense||1)
   pitch=clamp(pitch-(e.clientY-previous[1])*.004*(hud?.sense||1),-1.28,1.26)
   previous=[e.clientX,e.clientY];dirty=true
@@ -210,7 +214,17 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   audio.update(hud,camera.worldToLocal(pos.clone()))
  }
 
+ let inside=null,live=null,indoorYaw=0,ride=null
+ function leave(){
+  inside?.dispose();inside=null;keys.clear();dirty=true
+ }
+ function enter(site){
+  const p=drive.state
+  if(!p||orbit.enabled||p.kind!=='Foot'||p.y!==0||Math.hypot(p.x-site.entry[0],p.z-site.entry[2])>4||ride)return false
+  leave();audio.mute();inside=room(site);indoorYaw=0;canvas.focus();return true
+ }
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ const activity=urban(scene,env,data,cfg,night,motion.matches)
  const invalidate=()=>{dirty=true}
  orbit.addEventListener('change',invalidate)
  on(document,'visibilitychange',()=>{last=0;dirty=true;keys.clear()})
@@ -219,11 +233,25 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  function draw(now){
   frame=requestAnimationFrame(draw)
   if(!building||!visible||document.hidden)return
-  if(orbit.enabled&&!dirty&&!keys.size&&!canvas.hasAttribute('data-benchmark')){last=0;return}
+  if(inside){
+   const dt=Math.min(.07,(now-last)/1000);last=now
+   indoorYaw+=dt*(+keys.has('arrowleft')-+keys.has('arrowright')-(navigator.getGamepads?.()?.find(Boolean)?.axes[2]||0))*1.8
+   inside.camera.aspect=camera.aspect;inside.camera.updateProjectionMatrix()
+   inside.update(dt,keys,indoorYaw)
+   marker.hidden=true;audio.mix(null,true,keys.size>0,0)
+   renderer.render(inside.scene,inside.camera);return
+  }
+  if(orbit.enabled&&live&&!motion.matches&&now-last<100)return
+  if(orbit.enabled&&(!live||motion.matches)&&!dirty&&!keys.size&&!canvas.hasAttribute('data-benchmark')){last=0;return}
   const ms=last?now-last:16
   last=now
-  travel(Math.min(ms/1000,.065),now/1000)
+  if(ride&&live){
+   const bus=transit(live.t+(now-live.received)/1000)
+   pos.set(bus.x,2,bus.z);camera.position.copy(pos).add(vec(-bus.direction*11,5,10));camera.lookAt(pos)
+  }else travel(Math.min(ms/1000,.065),now/1000)
   const center=orbit.enabled?orbit.target:pos
+  if(activity.draw(live,camera,center,orbit.enabled?null:pos))renderer.shadowMap.needsUpdate=true
+  if(live&&!orbit.enabled&&!hud?.paused)audio.mix(live.weather,false,hud?.kind==='Foot'&&hud?.speed>.1,Math.max(0,1-Math.abs(center.z+84)/50))
   const stats=sectors.update(center.x,center.z,orbit.enabled||pos.y>128)
   if(stats.loads!==loads){renderer.shadowMap.needsUpdate=true;loads=stats.loads}
   env.dome.position.copy(camera.position)
@@ -256,7 +284,8 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   dirty=stats.pending>0
  }
  frame=requestAnimationFrame(draw)
- return {view,key,drive,audio,dispose(){
+ return {view,key,drive,audio,enter,leave,setWorld(s){live=s;dirty=true},setRide(r){if(r!==ride){ride=r;keys.clear();dirty=true}},dispose(){
+  leave()
   audio.dispose()
   drive.save();drive.sync.stop()
   cancelAnimationFrame(frame);io.disconnect();observer.disconnect();signal.abort();orbit.dispose()

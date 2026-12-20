@@ -1,21 +1,21 @@
 const url='/api/v1/nations/aureon/cities/aureon-city/mobility'
 export function networkSync(restore,report){
- let peers=[],polling=false,due=0
+ let ride=null,peers=[],polling=false,due=0
  let revision=-1,busy=false,pending=[],next=0,stopped=false
  async function connect(){
-  if(busy||revision>=0)return
+  if(busy||revision>=0&&!ride)return
   busy=true
   try{
    const r=await fetch(url,{signal:AbortSignal.timeout(6000)})
    if(!r.ok)throw Error()
    const row=await r.json()
    if(stopped)return
-   restore(row.snapshot);revision=row.revision;report('Citizen garage · connected')
+   ride=row.riding||null;pending=[];restore(row.snapshot);revision=row.revision;report('Citizen garage · connected')
   }catch{report('Garage offline · local practice')}
   finally{busy=false}
  }
  function record(c){
-  if(revision<0)return
+  if(revision<0||ride)return
   const p=pending.at(-1)
   if(typeof c[0]==='number'&&p&&typeof p[0]==='number'&&p[0]<180&&c.every((v,i)=>!i||v===p[i]))p[0]++
   else pending.push(c)
@@ -46,5 +46,15 @@ export function networkSync(restore,report){
    pending=[];revision=-1;report('Sync interrupted · reconnect to reload')
   }finally{busy=false;next=performance.now()+1800}
  }
- return {get peers(){return revision<1?[]:peers},connect,record,flush,get active(){return revision>=0},stop(){stopped=true}}
+ async function boardBus(leg){
+  if(busy||revision<1||ride)return false
+  busy=true
+  try{
+   const r=await fetch(url.replace('/mobility','/living/board'),{method:'POST',headers:{'Content-Type':'application/json','X-World':'worldzero'},body:JSON.stringify({leg,revision}),signal:AbortSignal.timeout(6000)})
+   if(!r.ok)return false
+   ride=await r.json();pending=[];return true
+  }catch{revision=-1;pending=[];report('Check trip · reconnect');return false}
+  finally{busy=false}
+ }
+ return {boardBus,get ride(){return ride},get peers(){return revision<1?[]:peers},connect,record,flush,get active(){return revision>=0},stop(){stopped=true}}
 }
