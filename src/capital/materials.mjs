@@ -51,35 +51,45 @@ export function environment(renderer,scene,cfg,night){
  }
  const sun=new T.DirectionalLight(night?0xa5bcff:0xffebc4,night?.85:3.1)
  sun.position.set(-340,520,260)
- const sky=new T.HemisphereLight(night?0x6892df:0xe4f6ff,night?0x685175:0xb8a189,night?.66:1.55)
+ const sky=new T.HemisphereLight(night?0x6892df:0xe4f6ff,night?0x685175:0xb8a189,night?.66:1.06)
  scene.add(sun,sun.target,sky)
  if(cfg.shadow){
   sun.castShadow=true;sun.shadow.mapSize.set(cfg.shadow,cfg.shadow)
   Object.assign(sun.shadow.camera,{left:-320,right:320,top:320,bottom:-320,near:1,far:1300})
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.34;sun.shadow.bias=-.0002
  }
- const horizon=night?0x304774:0xf1dfc4
- scene.fog=new T.FogExp2(horizon,night?.00106:.00088)
+ const horizon=night?0x304774:0xa2c8e1
+ scene.fog=new T.FogExp2(horizon,night?.00095:.00064)
  scene.background=new T.Color(horizon)
  const dome=new T.Mesh(new T.SphereGeometry(2900,40,20),new T.ShaderMaterial({
-  uniforms:{base:{value:new T.Color(horizon)},top:{value:new T.Color(night?0x02071c:0x397bb5)}},
+  uniforms:{base:{value:new T.Color(horizon)},top:{value:new T.Color(night?0x02071c:0x215084)}},
   side:T.BackSide,depthWrite:false,
   vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec3 v;uniform vec3 base,top;
   void main(){vec3 n=normalize(v);float glow=pow(max(0.,dot(n,normalize(vec3(-.6,.38,.45)))),32.);
-   gl_FragColor=vec4(mix(base,top,smoothstep(-.04,.5,n.y))+base*glow,1.);
+   gl_FragColor=vec4(mix(base,top,smoothstep(-.065,.42,n.y))+base*glow*1.6,1.);
    #include <colorspace_fragment>
   }`
  }))
  scene.add(dome)
  const sea=new T.Mesh(new T.PlaneGeometry(5800,5800),new T.MeshStandardMaterial({color:0x206482,metalness:cfg.reflect?.5:.1,roughness:.28,envMapIntensity:cfg.reflect?.7:0}))
  sea.rotation.x=-Math.PI/2;sea.position.y=-1.2;scene.add(sea)
- const hills=batch(materials)
- for(let i=0;i<58;i++){
-  const t=i*.082-.8,x=970*Math.cos(t),z=-970*Math.sin(t),h=125+110*Math.sin(i*1.4)+68*Math.cos(i*.5)
-  if(z>460)continue
-  hills.loft(x,z,[[-4,875,820],[h*.46,435,390,38],[h*.91,120,125,-32],[h,13,16,-44]],i%2?0x425e59:0x415767,'solid',9)
+ // Generate a continuous escarpment outside the 504 m city boundary.
+ const terrain=batch(materials)
+ const point=(i,j)=>{
+  const t=-.66+i*.0128
+  const ridge=1-Math.abs(j-11)/11
+  const noise=72*Math.sin(6*t)+34*Math.cos(23*t)+17*Math.sin(51*t)+8*Math.cos(93*t)
+  const rough=13*Math.sin(i*.32+j*.58)+7*Math.cos(j*.8-i*.66)+5*Math.sin(i*12+j*23)
+  const y=-7+ridge*(206+noise+rough*2)+Math.min(1,j*.3)*rough
+  const r=810+j*39+12*Math.sin(i*.4)
+  return [r*Math.cos(t),y,-r*Math.sin(t)]
  }
- const mountains=hills.finish();mountains.children.forEach(o=>o.castShadow=false);scene.add(mountains)
+ for(let i=0;i<350;i++)for(let j=0;j<22;j++){
+  const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1)
+  const tint=a[1]>264?0xc1cfce:a[1]>161?0x465964:a[1]>95?0x244853:0x183e3a
+  terrain.face('solid',tint,a,b,c);terrain.face('solid',tint,a,c,d)
+ }
+ const mountains=terrain.finish();mountains.children.forEach(o=>o.castShadow=false);scene.add(mountains)
  return {materials,dome,sun,dispose(){env.dispose();sun.shadow.dispose();maps.forEach(m=>m.dispose());Object.values(materials).forEach(m=>m.dispose());sea.material.dispose();dome.material.dispose()}}
 }

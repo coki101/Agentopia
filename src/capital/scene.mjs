@@ -9,7 +9,7 @@ const vec=(...a)=>new T.Vector3(...a)
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
 export function openCity(host,data,profile,night,onSelect,onPose,fail){
  const cfg=config(profile),city=indexCity(data)
- const renderer=new T.WebGLRenderer({antialias:cfg.shadow>0&&innerWidth<2100,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({antialias:profile==='Ultra',powerPreference:'high-performance'})
  const canvas=renderer.domElement
  canvas.tabIndex=0;canvas.setAttribute('aria-label','Aureon City. Drag to look. WASD to move, E and Q to fly.')
  host.append(canvas)
@@ -41,8 +41,8 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   const w=host.clientWidth,h=host.clientHeight
   if(!w||!h)return
   camera.aspect=w/h;camera.updateProjectionMatrix()
-  cap=Math.min(devicePixelRatio,cfg.dpr,Math.sqrt((profile==='Ultra'?4300000:2100000)/(w*h)))
-  ratio=cap;renderer.setDrawingBufferSize(w,h,ratio);dirty=true
+  cap=Math.min(devicePixelRatio,cfg.dpr,Math.sqrt((profile==='Ultra'?4300000:1550000)/(w*h)))
+  samples=[];slow=0;average=17;last=0;ratio=cap;renderer.setDrawingBufferSize(w,h,ratio);dirty=true
  }
  const observer=new ResizeObserver(resize);observer.observe(host);resize()
  function view(b,next){
@@ -52,15 +52,15 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   const [x,,z]=b.position,h=b.dimensions[1]
   orbit.enabled=!freeModes.includes(mode)
   keys.clear();marker.textContent=b.name
-  if(!keep){pos.set(x,.26,z+32);yaw=0}
-  pitch=0
+  if(!keep){pos.set(x,.26,z+32);yaw=-1.85}
+  pitch=.11
   if(groundModes.includes(mode)){
    if(city.blocked(pos.x,1,pos.z))pos.set(x,.26,z+32)
    pos.y=.26
   }else if(!orbit.enabled){
    pos.y=Math.max(keep?pos.y:0,mode==='Drone'?90:65)
    if(city.blocked(pos.x,pos.y,pos.z,3))pos.y=245
-   pitch=-.32
+   pitch=-.36
   }
   actor.root.visible=mode==='Chase';car.visible=mode==='Aircar';drone.visible=mode==='Drone'
   marker.hidden=!orbit.enabled
@@ -198,7 +198,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  frame=requestAnimationFrame(draw)
  return {view,key,dispose(){
   cancelAnimationFrame(frame);io.disconnect();observer.disconnect();signal.abort();orbit.dispose()
-  scene.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();if(o.material)for(const m of [].concat(o.material))m.dispose()})
+  scene.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();if(o.userData.ownsMap)o.material.map.dispose();if(o.material)for(const m of [].concat(o.material))m.dispose()})
   env.dispose();renderer.dispose();canvas.remove();marker.remove()
  }}
 }

@@ -12,7 +12,7 @@ export function stream(scene,materials,cells,cfg){
  function remove(id){
   const old=active.get(id)
   if(!old)return
-  old.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isInstancedMesh)o.dispose()})
+  old.group.traverse(o=>{if(o.userData.ownsMap){o.material.map.dispose();o.material.dispose()}if(o.geometry)o.geometry.dispose();if(o.isInstancedMesh)o.dispose()})
   scene.remove(old.group);active.delete(id);drops++
  }
  function load(cell,level){
@@ -20,6 +20,7 @@ export function stream(scene,materials,cells,cfg){
   for(const b of cell.lots){construct(p,b,level===2);streetscape(p,b,level===2,cfg.green)}
   const group=p.finish()
   if(level===2){
+   if(cfg.green&&typeof document!=='undefined')group.add(signs(cell.lots))
    // Share a bevelled traffic bollard across all pedestrian entries.
    const pen=batch(materials)
    pen.loft(0,0,[[0,.44,.44],[.15,.42,.42],[.94,.27,.27],[1,.19,.19]],0x947156,'solid',7)
@@ -61,4 +62,31 @@ export function vehicle(materials,drone){
  const group=p.finish()
  if(drone)group.scale.set(.55,.53,.27)
  return group
+}
+
+export function signs(lots){
+ const sheet=document.createElement('canvas')
+ sheet.width=1536;sheet.height=768
+ const ctx=sheet.getContext('2d')
+ ctx.fillStyle='#061929';ctx.fillRect(0,0,1536,768)
+ const p=[],uv=[],indices=[]
+ for(const [i,b] of lots.entries()){
+  const x=i%3*512,y=Math.floor(i/3)*256
+  ctx.fillStyle='#ffc774';ctx.fillRect(x+10,y+16,4,224)
+  ctx.font='600 25px sans-serif';ctx.fillText('AUREON   /   '+b.id.slice(3).toUpperCase(),x+35,y+63)
+  ctx.fillStyle='#e7f2ff';ctx.font='bold 44px sans-serif'
+  ctx.fillText(b.name,x+35,y+135,452)
+  ctx.font='24px sans-serif';ctx.fillStyle='#75bdde'
+  ctx.fillText(b.access==='restricted'?'RESTRICTED     •     STAFF ONLY':'↑    PUBLIC APPROACH',x+35,y+207)
+  const [a,,c]=b.position,k=i*4
+  p.push(a-7,1,c+30.2,a-3,1,c+30.2,a-3,3,c+30.2,a-7,3,c+30.2)
+  const l=x/1536,r=l+1/3,t=1-y/768,d=t-1/3
+  uv.push(l,d,r,d,r,t,l,t);indices.push(k,k+1,k+2,k,k+2,k+3)
+ }
+ const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices)
+ const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map,toneMapped:false}))
+ mesh.userData.ownsMap=true
+ return mesh
 }

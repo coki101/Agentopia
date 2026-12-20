@@ -58,3 +58,5 @@
  #capital .chart{width:9em}
 }
 @media(max-height:550px){#capital .chart:not(.large),#capital .help{display:none}#capital .move{bottom:5em;display:flex}}
+
+@media(max-width:630px){#capital header{display:grid;grid-template-columns:1.45fr 1.16fr 1fr .65fr;gap:.3em}#capital .seal{grid-column:1}#capital .worldlink{grid-column:2/4}#capital .spacer{display:none}#capital .play{grid-column:4;white-space:nowrap}#capital header :is(button,a,select){padding:.4em;font-size:.92em}}

@@ -196,6 +196,16 @@ export function streetscape(p,b,detail,green){
   loft(px,pz,[[h*.3,3,4],[h*.63,6,6],[h,2,1.8,1]],j%2?0x578552:0x335e43,'solid',7)
  }
  if(!detail)return
+ block(x-5,.24,z+30,4.2,2.85,.3,0x243849)
+ for(let j=-10;j<=10;j++)strip(x+3*j,.27,z+30,.024,6.1,0x6a7280)
+ for(let j=0;j<4;j++)strip(x,.28,z+27+j*2,64,.03,0x6a7280)
+ if(b.lot%2===0){
+  const px=x-18,pz=z+36
+  loft(px,pz,[[.25,4,1.9],[.7,5,2],[1,4.6,2],[1.6,2.8,1.55]],0x3e5164)
+  block(px,.76,pz,4.8,.22,2.1,b.lot%4?0xbb663d:0xc2c4c6)
+  block(px+2.35,.67,pz,.16,.13,1.5,lit,'light')
+  for(const d of [-1,1])block(px+1.6*d,.03,pz,.7,.62,2.1,0x1e252d)
+ }
  for(const s of [-1,1]){
   const a=x+s*26
   block(a,.24,z+31,.29,7,.29,dark)
@@ -213,7 +223,7 @@ export function ground(p){
   for(let i=-3;i<=3;i++){
    strip(x+i*9,.051,z+42,4,.22,0xe3bd66)
    strip(x+42,.051,z+i*9,.22,4,0xe3bd66)
-   strip(x+31,.052,z+42,.6+i*.01,0.01,stone)
+   strip(x+i*9,.045,z+35.5,8.8,.13,stone)
    strip(x+31,.052,z+42+i*1.6,3,.86,stone)
    strip(x+42+i*1.6,.052,z+31,.86,3,stone)
   }
