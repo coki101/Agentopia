@@ -1,3 +1,4 @@
+import {registerCapital} from './capital.mjs'
 import {registerWorld} from './world.mjs'
 import {registerNational,identifySession} from './national.mjs'
 import {gameScope} from './game.mjs'
@@ -14,5 +15,6 @@ export function install(app,db,session,origin){
   done()
  })
  registerWorld(env)
+ registerCapital(env)
  registerNational(env)
 }
