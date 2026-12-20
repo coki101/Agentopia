@@ -51,3 +51,13 @@ test('deny cross-site updates, wrong nation and foreign membership before SQL',a
  await assert.rejects(app.read({headers:{'x-nation':'other'}}),{statusCode:403})
  await assert.rejects(app.write({headers:{origin:'https://other'}}),{statusCode:403})
 })
+
+for(const kind of ['Drone','Cargo'])test(kind+' returns to launch and lands on an open route',()=>{
+ const s=start()
+ let flight=replay(s,[['enter',kind],go(120,1,0,1),go(1,0,0,0,16)],121)
+ assert.equal(flight.returning,true)
+ for(let i=0;i<60&&flight.returning;i++)flight=replay(flight,[go(60)],60)
+ assert.equal(flight.returning,false)
+ assert.equal(flight.y,0)
+ assert.ok(Math.hypot(flight.x-s.x,flight.z-s.z)<=1)
+})

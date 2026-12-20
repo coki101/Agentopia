@@ -26,6 +26,7 @@ export function driver(data,city,keys){
  function action(k){
   if(k==='p'){paused=!paused;keys.clear();return}
   if(!state||paused)return
+  if(k==='h')homeRequested=true
   notice=''
   if(k==='c')first=!first
   if(k==='f'){
@@ -49,7 +50,7 @@ export function driver(data,city,keys){
    else if(state.kind!==mode)notice='Land and exit first'
   }
  }
- let previous=[]
+ let previous=[],homeRequested=false
  function update(dt,yaw){
   if(align){yaw=state.yaw;align=false}
   const pad=navigator.getGamepads?.()?.find(Boolean)
@@ -61,7 +62,7 @@ export function driver(data,city,keys){
   const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
   const stick=i=>Math.abs(pad?.axes[i])>.15?pad.axes[i]:0
   const input={forward:axis('w','s')||-stick(1),side:axis('d','a')||stick(0),lift:axis('e','q')||+pressed(5)-+pressed(4),
-   jump:keys.has(' ')||pressed(0),brake:keys.has(' ')||pressed(1),low:keys.has('x'),fast:keys.has('shift')||pressed(7),home:keys.has('h')}
+   jump:keys.has(' ')||pressed(0),brake:keys.has(' ')||pressed(1),low:keys.has('x'),fast:keys.has('shift')||pressed(7),home:homeRequested||keys.has('h')}
   if(!paused){
    const flags=+input.low+2*input.fast+4*input.jump+8*input.brake+16*input.home
    const target=yaw-stick(2)*sense*dt*2
@@ -69,7 +70,7 @@ export function driver(data,city,keys){
    acc+=dt
    while(acc>=step){
     const c=[1,input.forward,input.side,input.lift,flags,turn]
-    motion(state,c,blocked);sync.record(c);turn=0;acc-=step
+    motion(state,c,blocked);sync.record(c);homeRequested=false;turn=0;acc-=step
    }
    sync.flush()
    if(performance.now()-lastSave>3000){save();lastSave=performance.now()}

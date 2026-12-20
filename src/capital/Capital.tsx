@@ -125,6 +125,7 @@ function City(){
        {['Car','Bike','Van','Truck','Aircar','Drone','Cargo'].map(k=><option key={k}>{k}</option>)}</select>}
       {['f','c','p',...(foot?['r']:air&&h.kind!=='Aircar'?['h']:[])].map(k=><button key={k} onClick={e=>{act(k);e.currentTarget.blur()}}>{{f:foot?'Enter':'Exit',c:'View',p:h.paused?'Resume':'Pause',r:'Recall',h:'Home'}[k]}</button>)}
      </div>
+     {h.paused&&<button onClick={()=>api.current?.audio.toggle()}>{api.current?.audio.enabled?'Mute audio':'Enable audio'}</button>}
      {h.paused&&!h.connected&&<button onClick={()=>api.current?.drive.sync.connect()}>Join city · share position</button>}
      {h.paused&&<label>Look sensitivity <input type="range" min=".25" max="2" step=".25" value={h.sense} onChange={e=>api.current?.drive.sensitivity(+e.target.value)}/></label>}
      <small>{h.notice||(h.connected?h.cloud+' · Nearby '+h.nearby:h.cloud)||'Practice · local garage'}</small>

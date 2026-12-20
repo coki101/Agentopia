@@ -1,3 +1,4 @@
+import {propulsion} from './audio.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {resident} from '../Model.ts'
@@ -66,9 +67,11 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   return {b,box:new T.Box3(vec(x-w/2,0,z-d/2),vec(x+w/2,h,z+d/2))}
  })
  const point=vec(),pos=vec(),facing=vec(),keys=new Set()
+ const audio=propulsion()
  const drive=driver(data,city,keys)
  let hud,phase=0
  const signal=new AbortController(),on=(el,name,fn)=>el.addEventListener(name,fn,{signal:signal.signal})
+ on(document,'visibilitychange',()=>{if(document.hidden)audio.mute()})
  let mode='',building=null,yaw=0,pitch=0,start=null,previous=null,frame=0,last=0,visible=true,dirty=true
  let ratio=1,cap=1,average=17,slow=0,lastReport=0,samples=[],loads=0
  const marker=document.createElement('button')
@@ -87,7 +90,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  function view(b,next){
   if(!b)return
   const keep=building===b&&freeModes.includes(mode)&&freeModes.includes(next)
-  building=b;mode=next
+  audio.mute();building=b;mode=next
   const [x,,z]=b.position,h=b.dimensions[1]
   orbit.enabled=!freeModes.includes(mode)
   if(!orbit.enabled)canvas.focus({preventScroll:true})
@@ -186,9 +189,10 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
    const parked=hud.park[id],active=id===kind
    m.root.visible=active?!first:!!parked
    if(active){
+    const turn=dt?Math.sin(yaw-m.root.rotation.y)/dt:0
     m.root.position.copy(pos);m.root.rotation.y=yaw
-    if(!paused)m.animate(dt*hud.v,dt*(y>0?1:0))
-   }else if(parked){m.root.position.set(parked.x,.26,parked.z);m.root.rotation.y=parked.yaw}
+    if(!paused)m.animate(dt*hud.v,dt*(y>0?1:0),dt,hud.vy,turn)
+   }else if(parked){m.root.position.set(parked.x,.26,parked.z);m.root.rotation.set(0,parked.yaw,0)}
   }
   const height=foot?(low?1.06:1.65):kind==='Drone'||kind==='Cargo'?.5:1.42
   camera.position.copy(pos);camera.position.y+=height
@@ -203,6 +207,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
    }
   }
   camera.lookAt(point.copy(pos).addScaledVector(facing,first?1:9).add(vec(0,height,0)))
+  audio.update(hud,camera.worldToLocal(pos.clone()))
  }
 
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -210,7 +215,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  orbit.addEventListener('change',invalidate)
  on(document,'visibilitychange',()=>{last=0;dirty=true;keys.clear()})
  on(canvas,'webglcontextlost',e=>{e.preventDefault();fail()})
- const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;last=0;dirty=true});io.observe(host)
+ const io=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible)audio.mute();last=0;dirty=true});io.observe(host)
  function draw(now){
   frame=requestAnimationFrame(draw)
   if(!building||!visible||document.hidden)return
@@ -251,7 +256,8 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   dirty=stats.pending>0
  }
  frame=requestAnimationFrame(draw)
- return {view,key,drive,dispose(){
+ return {view,key,drive,audio,dispose(){
+  audio.dispose()
   drive.save();drive.sync.stop()
   cancelAnimationFrame(frame);io.disconnect();observer.disconnect();signal.abort();orbit.dispose()
   scene.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();if(o.userData.ownsMap)o.material.map.dispose();if(o.material)for(const m of [].concat(o.material))m.dispose()})

@@ -1,0 +1,3 @@
+# TEST RESULTS
+
+npm ci --ignore-scripts --no-audit, npm run lint (59 files), npm run typecheck, npm run build and npm test (60 passed, 0 skipped). Local checkout included the city and orbit assets but omitted legacy PNGs, producing CSS warnings. PostgreSQL rehearsal rolled back, then applied to a disposable database. Run tests/mobility.browser.mjs only with a fresh migrated local database without access_tokens, WZ_EMPTY_LOCAL_QA=yes, QA_BROWSER set to Chromium, and server at 127.0.0.1:3000 in WZ_LOCAL_TEST mode. Test inserts two local session fixtures. Initial sequential scene loading exceeded presence TTL. Concurrent loading passed both HUD nearby checks, duplicate retry, stale rejection and persisted reads. No production wallets tested.

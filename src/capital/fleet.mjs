@@ -53,7 +53,16 @@ export function fleet(materials){
    root.add(p.finish())
   }
   root.visible=false
-  models[kind]={root,animate(distance,power){
+  let speed=0
+  models[kind]={root,animate(distance,power,dt,vertical,turn){
+   if(dt>0){
+    const v=distance/dt,blend=1-Math.exp(-7*dt)
+    const pitch=drone?-v*.009:kind==='Aircar'?vertical*.01:(v-speed)*.018
+    root.rotation.order='YXZ'
+    root.rotation.x+=(T.MathUtils.clamp(pitch,-.21,.21)-root.rotation.x)*blend
+    root.rotation.z+=(T.MathUtils.clamp(turn*(bike?.26:.06),-.36,.36)-root.rotation.z)*blend
+    speed=v
+   }
    for(const hub of parts)if(drone)hub.rotation.y+=power*42;else hub.rotation.x-=distance/.36
   }}
  }
