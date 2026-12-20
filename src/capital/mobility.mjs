@@ -76,3 +76,21 @@ export function tick(s,input,blocked){
   if(s.returning&&s.y===0&&home&&distance(s,home)<=1)s.returning=false
  }
 }
+
+// Recovery is only available to a pedestrian at a street, never in mid-flight.
+export function recover(s,k,blocked){
+ if(s.kind!=='Foot'||s.y!==0||!Object.hasOwn(specs,k))return false
+ const x=clamp(Math.round(s.x/84)*84,-498,498),z=clamp(Math.round(s.z/84)*84,-498,498)
+ const spot=Math.abs(s.x-x)<Math.abs(s.z-z)?{x,z:s.z}:{x:s.x,z}
+ if(distance(s,spot)>6||blocked(spot.x,0,spot.z,specs[k][2],flying(k)))return false
+ if(Object.entries(s.park).some(([id,p])=>id!==k&&distance(spot,p)<specs[k][2]+specs[id][2]))return false
+ s.park[k]={...spot,yaw:s.yaw,charge:100,wear:s.park[k]?.wear||0}
+ return true
+}
+export function motion(s,cmd,blocked){
+ const [count,forward,side,lift,flags,turn]=cmd
+ for(let i=0;i<count;i++){
+  s.yaw+=turn
+  tick(s,{forward,side,lift,low:!!(flags&1),fast:!!(flags&2),jump:!!(flags&4),brake:!!(flags&8),home:!!(flags&16)},blocked)
+ }
+}

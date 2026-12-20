@@ -5,7 +5,7 @@
   "scripts": {
     "build": "vite build",
     "start": "tsx server.ts",
-    "test": "node --test test.mjs tests/core.test.mjs docs/worldzero/01-audit/legacy.test.mjs docs/worldzero/01-audit/security.test.mjs tests/landing.test.mjs tests/city.test.mjs",
+    "test": "node --test test.mjs tests/core.test.mjs docs/worldzero/01-audit/legacy.test.mjs docs/worldzero/01-audit/security.test.mjs tests/landing.test.mjs tests/city.test.mjs tests/mobility.test.mjs",
     "lint": "node tests/lint.mjs",
     "typecheck": "tsc --noEmit",
     "rehearse": "node db/migrate.mjs --rehearse",
@@ -50,3 +50,4 @@
     "node": ">=22.13.1"
   }
 }
+

@@ -68,3 +68,6 @@
 #capital .move button{font-size:1.15em}
 @media(max-width:980px){#capital .telemetry{top:4.7em;font-size:12px}#capital aside{z-index:4}#capital .telemetry :is(button,select){min-height:40px}}
 @media(max-height:550px){#capital .telemetry{top:.4em;left:auto;right:.5em;transform:none}#capital .move{display:flex;bottom:5em}}
+#capital .place[hidden]{display:none}
+#capital .telemetry label{display:block}
+#capital .telemetry input{max-width:9em}

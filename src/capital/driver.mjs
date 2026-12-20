@@ -1,9 +1,13 @@
-import {board,exit,geometry,spawn,specs,step,tick,flying} from './mobility.mjs'
+import {networkSync} from './sync.mjs'
+import {motion,recover,board,exit,geometry,spawn,specs,step,tick,flying} from './mobility.mjs'
 const slot='aureon.city.practice.v5'
 export function driver(data,city,keys){
  const blocked=geometry(data,city)
  let state,paused=false,first=false,acc=0,lastSave=0,notice='',selected='Car',sense=1
+ let cloud='',align=false
+ const sync=networkSync(s=>{state=s;align=true},msg=>{cloud=msg})
  function save(){
+  if(sync.active){sync.flush();return}
   if(!state)return
   try{localStorage.setItem(slot,JSON.stringify(state))}catch{notice='Storage unavailable'}
  }
@@ -26,21 +30,18 @@ export function driver(data,city,keys){
   if(k==='c')first=!first
   if(k==='f'){
    if(state.kind==='Foot'){
-    if(!board(state,selected,blocked))notice='Move to open road or recover parked unit'
-   }else if(!exit(state,blocked))notice='Land and stop in open space'
+    if(board(state,selected,blocked))sync.record(['enter',selected]);else notice='Move to open road or recover parked unit'
+   }else if(exit(state,blocked))sync.record(['exit','']);else notice='Land and stop in open space'
   }
   if(k==='r'&&state.kind==='Foot'){
-   const [,,r]=specs[selected]
-   const x=Math.round(state.x/84)*84,z=Math.round(state.z/84)*84
-   const spot=Math.abs(state.x-x)<Math.abs(state.z-z)?{x,z:state.z}:{x:state.x,z}
-   if(Math.hypot(state.x-spot.x,state.z-spot.z)>6||blocked(spot.x,0,spot.z,r,flying(selected)))notice='Stand on a street to recover'
-   else state.park[selected]={...spot,yaw:state.yaw,charge:100,wear:state.park[selected]?.wear||0}
+   if(recover(state,selected,blocked))sync.record(['recover',selected])
+   else notice='Stand on a clear street to recover'
   }
   save()
  }
  function view(b,mode,keep){
   if(!state)reset(b,true)
-  else if(!keep&&state.kind==='Foot'){const park=state.park;reset(b,false);state.park=park}
+  else if(!sync.active&&!keep&&state.kind==='Foot'){const park=state.park;reset(b,false);state.park=park}
   first=mode==='Street'
   if(mode==='Aircar'||mode==='Drone'){
    selected=mode
@@ -50,6 +51,7 @@ export function driver(data,city,keys){
  }
  let previous=[]
  function update(dt,yaw){
+  if(align){yaw=state.yaw;align=false}
   const pad=navigator.getGamepads?.()?.find(Boolean)
   const pressed=i=>!!pad?.buttons[i]?.pressed
   for(const [i,k] of [[2,'f'],[3,'c'],[9,'p']]){
@@ -61,12 +63,18 @@ export function driver(data,city,keys){
   const input={forward:axis('w','s')||-stick(1),side:axis('d','a')||stick(0),lift:axis('e','q')||+pressed(5)-+pressed(4),
    jump:keys.has(' ')||pressed(0),brake:keys.has(' ')||pressed(1),low:keys.has('x'),fast:keys.has('shift')||pressed(7),home:keys.has('h')}
   if(!paused){
-   state.yaw=yaw-stick(2)*sense*dt*2
+   const flags=+input.low+2*input.fast+4*input.jump+8*input.brake+16*input.home
+   const target=yaw-stick(2)*sense*dt*2
+   let turn=Math.min(.15,Math.max(-.15,target-state.yaw))
    acc+=dt
-   while(acc>=step){tick(state,input,blocked);acc-=step}
+   while(acc>=step){
+    const c=[1,input.forward,input.side,input.lift,flags,turn]
+    motion(state,c,blocked);sync.record(c);turn=0;acc-=step
+   }
+   sync.flush()
    if(performance.now()-lastSave>3000){save();lastSave=performance.now()}
   }
-  return {...state,first,paused,notice,selected,low:input.low,sense}
+  return {...state,cloud,connected:sync.active,first,paused,notice,selected,low:input.low,sense}
  }
- return {save,view,update,action,select:k=>{if(Object.hasOwn(specs,k))selected=k},sensitivity:n=>sense=n,get state(){return state}}
+ return {sync,save,view,update,action,select:k=>{if(Object.hasOwn(specs,k))selected=k},sensitivity:n=>sense=n,get state(){return state}}
 }

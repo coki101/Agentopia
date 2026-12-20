@@ -24,6 +24,41 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  const sectors=stream(scene,env.materials,city.cells,cfg)
  const actor=resident(0x56caff,false),models=fleet(env.materials)
  scene.add(actor.root,...Object.values(models).map(m=>m.root))
+ // Remote models reuse the fleet geometry. All contact remains non-competitive.
+ const peers=new Map()
+ function showPeers(rows,dt,time){
+  for(const entry of peers.values())entry.group.visible=false
+  for(const row of rows){
+   let entry=peers.get(row.id)
+   if(!entry){
+    if(peers.size>=8){
+     const old=[...peers.entries()].find(([id])=>!rows.some(r=>r.id===id))
+     if(!old)continue
+     entry=old[1];peers.delete(old[0])
+    }else{
+     const group=new T.Group(),person=resident(0x66ffbe,false)
+     group.add(person.root);scene.add(group);entry={group,person}
+    }
+    entry.group.position.set(row.x,row.y+.26,row.z)
+    peers.set(row.id,entry)
+   }
+   const {group,person}=entry
+   if(entry.kind!==row.kind){
+    if(entry.ride)group.remove(entry.ride)
+    entry.kind=row.kind;person.root.visible=row.kind==='Foot'
+    if(!person.root.visible){
+     entry.ride=models[row.kind].root.clone()
+     entry.ride.visible=true;group.add(entry.ride)
+    }
+   }
+   person.root.rotation.y=Math.PI
+   person.pose(time,Math.abs(row.v)>.2)
+   group.position.lerp(vec(row.x,row.y+.26,row.z),1-Math.exp(-dt*3))
+   const delta=row.yaw-group.rotation.y
+   group.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*4))
+   group.visible=group.position.distanceTo(pos)>1.3
+  }
+ }
  const orbit=new OrbitControls(camera,canvas)
  orbit.maxPolarAngle=Math.PI*.482;orbit.minDistance=18;orbit.maxDistance=1400;orbit.enablePan=false
  const ray=new T.Raycaster(),boxes=data.buildings.map(b=>{
@@ -58,6 +93,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   if(!orbit.enabled)canvas.focus({preventScroll:true})
   keys.clear();marker.textContent=b.name
   pitch=.055
+  showPeers([],0,0)
   actor.root.visible=false
   for(const m of Object.values(models))m.root.visible=false
   if(!orbit.enabled){
@@ -132,6 +168,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
    }
    return
   }
+  if(hud?.paused)yaw=drive.state.yaw
   yaw+=axis('arrowleft','arrowright')*dt*1.8
   pitch=clamp(pitch+axis('arrowup','arrowdown')*dt,-1.28,1.26)
   hud=drive.update(dt,yaw)
@@ -139,6 +176,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   yaw=hud.yaw;hud.pitch=pitch
   pos.set(x,y+.26,z)
   facing.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))
+  showPeers(drive.sync.peers,dt,time);hud.nearby=drive.sync.peers.length
   actor.root.visible=foot&&!first
   actor.root.position.copy(pos);actor.root.rotation.y=yaw+Math.PI
   actor.root.scale.y=low?.66:1
@@ -191,7 +229,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
    marker.hidden=point.z>1||Math.abs(point.x)>.88||Math.abs(point.y)>.92
    marker.style.left=50*(1+point.x)+'%';marker.style.top=50*(1-point.y)+'%'
   }
-  if(!stats.pending&&ms<500){
+  if(!stats.pending&&ms>0){
    average=.92*average+.08*ms
    slow=average>28?slow+1:0
    samples.push(ms);if(samples.length>240)samples.shift()
@@ -207,14 +245,14 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
    const look=camera.getWorldDirection(vec())
    const state={...stats,hud:orbit.enabled?null:hud,mode,x:center.x,y:orbit.enabled?camera.position.y:pos.y,z:center.z,heading:Math.atan2(look.x,-look.z)*180/Math.PI,
     draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,ratio,
-    fps:1000*samples.length/samples.reduce((a,b)=>a+b,0),p50:sorted[Math.floor(sorted.length*.5)],p95:sorted[Math.floor(sorted.length*.95)],frames:render.frame}
+    fps:samples.length?1000*samples.length/samples.reduce((a,b)=>a+b,0):0,p50:sorted[Math.floor(sorted.length*.5)],p95:sorted[Math.floor(sorted.length*.95)],frames:render.frame}
    canvas.dataset.stats=JSON.stringify(state);onPose(state)
   }
   dirty=stats.pending>0
  }
  frame=requestAnimationFrame(draw)
  return {view,key,drive,dispose(){
-  drive.save()
+  drive.save();drive.sync.stop()
   cancelAnimationFrame(frame);io.disconnect();observer.disconnect();signal.abort();orbit.dispose()
   scene.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();if(o.userData.ownsMap)o.material.map.dispose();if(o.material)for(const m of [].concat(o.material))m.dispose()})
   env.dispose();renderer.dispose();canvas.remove();marker.remove()

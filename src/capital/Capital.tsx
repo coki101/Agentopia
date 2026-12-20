@@ -97,7 +97,7 @@ function City(){
      <Chart {...{data,pose,b,select:o=>select(o,true)}}/>
      <div>{flat?<button onClick={()=>fallback(false)}>Try 3D</button>:<>{Math.round(pose?.x||0)} E　{Math.round(-(pose?.z||0))} N　/　{Math.round(pose?.y||0)} m</>}</div>
     </div>
-    <div className="place">
+    <div className="place" hidden={free&&!details}>
      <small><img src="/flag.svg" alt="Aureon flag"/> {district.name}　/　{b.id.slice(-2)}</small>
      <button className="placeTitle" aria-expanded={details} onClick={()=>show(!details)}>{b.name}　{details?'−':'+'}</button>
      {details&&<>
@@ -125,8 +125,9 @@ function City(){
        {['Car','Bike','Van','Truck','Aircar','Drone','Cargo'].map(k=><option key={k}>{k}</option>)}</select>}
       {['f','c','p',...(foot?['r']:air&&h.kind!=='Aircar'?['h']:[])].map(k=><button key={k} onClick={e=>{act(k);e.currentTarget.blur()}}>{{f:foot?'Enter':'Exit',c:'View',p:h.paused?'Resume':'Pause',r:'Recall',h:'Home'}[k]}</button>)}
      </div>
+     {h.paused&&!h.connected&&<button onClick={()=>api.current?.drive.sync.connect()}>Join city · share position</button>}
      {h.paused&&<label>Look sensitivity <input type="range" min=".25" max="2" step=".25" value={h.sense} onChange={e=>api.current?.drive.sensitivity(+e.target.value)}/></label>}
-     <small>{h.notice||'Practice · local garage'}</small>
+     <small>{h.notice||(h.connected?h.cloud+' · Nearby '+h.nearby:h.cloud)||'Practice · local garage'}</small>
     </div>}
     {!flat&&free&&<div className="move">{(['a','w','s','d',...(air?['q','e']:foot?['shift','x']:[]),' ']).map(move)}</div>}
    </>}
