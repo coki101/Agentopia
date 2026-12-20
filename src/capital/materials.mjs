@@ -1,12 +1,12 @@
 import * as T from 'three'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
-import {batch} from './architecture.mjs'
 
-export function environment(renderer,scene,cfg,night){
+
+export function environment(renderer,scene,cfg,night,invalidate){
  const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment()
  const env=pm.fromScene(room,.05)
  pm.dispose();room.dispose()
- scene.environment=env.texture;scene.environmentIntensity=night?.22:.68
+ scene.environment=env.texture;scene.environmentIntensity=night?.095:1.04
  const maps=[]
  function paint(draw){
   const canvas=document.createElement('canvas'),s=canvas.width=canvas.height=cfg.tex
@@ -44,22 +44,79 @@ export function environment(renderer,scene,cfg,night){
   }
  })
  const pbr=options=>new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,...options})
+ const loader=new T.TextureLoader()
+ let alive=true,finished=0
+ const budget=cfg.shadow<1024
+ function texture(id,color=true,lite=false){
+  const suffix=lite&&budget?'-lite':''
+  const tex=loader.load('/capital/'+id+suffix+'.webp',map=>{
+   if(!alive){map.dispose();return}
+   if(id==='coast'){
+    dome.visible=false
+    map.mapping=T.EquirectangularReflectionMapping
+    scene.environment=map
+    scene.background=map
+    scene.backgroundIntensity=night?.058:1.04
+    scene.backgroundRotation.y=scene.environmentRotation.y=1.98
+    if(night)scene.backgroundBlurriness=.14
+   }
+   if(id==='glazing'){materials.pane.map=map;materials.pane.needsUpdate=true}
+   renderer.domElement.dataset.surfaces=String(++finished)
+   renderer.shadowMap.needsUpdate=true;invalidate()
+  },undefined,()=>{if(alive)renderer.domElement.dataset.failed=id})
+  tex.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.anisotropy=Math.min(budget?2:8,renderer.capabilities.getMaxAnisotropy())
+  maps.push(tex)
+  return tex
+ }
+ texture('coast',true,true)
+ texture('glazing',true,true)
+ const shop=texture('arcade',true,true)
+ const leaves=texture('canopy',true,true)
+ function paving(id,tint){
+  const packed=texture(id,false)
+  const m=pbr({color:tint,roughness:.93,metalness:.08,roughnessMap:packed,
+   normalMap:texture(id+'-normal',false),normalScale:new T.Vector2(.84,.84)})
+  // Read the red and blue channels in linear space. Green drives roughness.
+  m.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+   '#include <color_fragment>\nvec3 surface=texture2D(roughnessMap,vRoughnessMapUv).rgb; diffuseColor.rgb*=surface.r*surface.b;')
+  }
+  return m
+ }
  const materials={
-  pane:pbr({map:facade,roughness:.22,metalness:.37,emissiveMap:windows,emissive:0xffffff,emissiveIntensity:night?1.42:.04}),
+  pool:new T.MeshBasicMaterial({map:paint(ctx=>{
+   const g=ctx.createRadialGradient(128,128,0,128,128,128)
+   g.addColorStop(0,'#ffb563b5');g.addColorStop(.46,'#ffac5244');g.addColorStop(1,'#ff932500')
+   ctx.fillStyle=g;ctx.fillRect(0,0,256,256)
+  }),transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:night?.73:.065}),
+  road:paving('road',0x757880),
+  plaza:paving('plaza',0xded6c4),
+  trim:pbr({roughness:.32,metalness:.72}),
+  shop:pbr({map:shop,metalness:.12,roughness:.28,emissiveMap:shop,emissive:0xffffff,emissiveIntensity:night?1.38:.48}),
+  foliage:new T.MeshStandardMaterial({map:leaves,side:T.DoubleSide,alphaTest:.47,roughness:1,color:0xbbca9b}),
+  contact:new T.MeshBasicMaterial({map:paint(ctx=>{
+   const g=ctx.createRadialGradient(128,128,0,128,128,128)
+   g.addColorStop(0,'#000000c7');g.addColorStop(.51,'#00000058');g.addColorStop(1,'#00000000')
+   ctx.fillStyle=g;ctx.fillRect(0,0,256,256)
+  }),transparent:true,depthWrite:false,opacity:.75}),
+
+  pane:pbr({map:facade,roughness:.18,metalness:.34,emissiveMap:windows,emissive:0xffffff,emissiveIntensity:night?.94:.013}),
   solid:pbr({map:grain,roughness:.68,metalness:.16,bumpMap:cfg.shadow?grain:null,bumpScale:.035}),
   light:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false})
  }
- const sun=new T.DirectionalLight(night?0xa5bcff:0xffebc4,night?.85:3.1)
+ const sun=new T.DirectionalLight(night?0x8db5ff:0xffd5a5,night?.58:4.1)
  sun.position.set(-340,520,260)
- const sky=new T.HemisphereLight(night?0x6892df:0xe4f6ff,night?0x685175:0xb8a189,night?.66:1.06)
+ const sky=new T.HemisphereLight(night?0x6892df:0xe4f6ff,night?0x685175:0xb8a189,night?.35:.86)
  scene.add(sun,sun.target,sky)
  if(cfg.shadow){
   sun.castShadow=true;sun.shadow.mapSize.set(cfg.shadow,cfg.shadow)
   Object.assign(sun.shadow.camera,{left:-320,right:320,top:320,bottom:-320,near:1,far:1300})
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.34;sun.shadow.bias=-.0002
  }
- const horizon=night?0x304774:0xa2c8e1
- scene.fog=new T.FogExp2(horizon,night?.00095:.00064)
+ const horizon=night?0x132448:0xa8b5cc
+ scene.fog=new T.FogExp2(horizon,night?.001:.0007)
  scene.background=new T.Color(horizon)
  const dome=new T.Mesh(new T.SphereGeometry(2900,40,20),new T.ShaderMaterial({
   uniforms:{base:{value:new T.Color(horizon)},top:{value:new T.Color(night?0x02071c:0x215084)}},
@@ -72,24 +129,28 @@ export function environment(renderer,scene,cfg,night){
   }`
  }))
  scene.add(dome)
- const sea=new T.Mesh(new T.PlaneGeometry(5800,5800),new T.MeshStandardMaterial({color:0x206482,metalness:cfg.reflect?.5:.1,roughness:.28,envMapIntensity:cfg.reflect?.7:0}))
+ const swell=texture("wave-normal",false);swell.repeat.set(194,194)
+ const sea=new T.Mesh(new T.PlaneGeometry(5800,5800),new T.MeshStandardMaterial({normalMap:swell,normalScale:new T.Vector2(.47,.47),color:0x193b4f,metalness:.43,roughness:.25,envMapIntensity:cfg.reflect?1.05:.33}))
  sea.rotation.x=-Math.PI/2;sea.position.y=-1.2;scene.add(sea)
  // Generate a continuous escarpment outside the 504 m city boundary.
- const terrain=batch(materials)
- const point=(i,j)=>{
-  const t=-.66+i*.0128
-  const ridge=1-Math.abs(j-11)/11
+ const terrain=new T.BufferGeometry(),positions=[],colors=[],indices=[]
+ const tint=new T.Color(),cliff=new T.Color(0x697683),snow=new T.Color(0xc5c7c9)
+ for(let i=0;i<=480;i++)for(let j=0;j<=32;j++){
+  const t=-.66+i*.0094,ridge=Math.sin(Math.PI*j/32)
   const noise=72*Math.sin(6*t)+34*Math.cos(23*t)+17*Math.sin(51*t)+8*Math.cos(93*t)
-  const rough=13*Math.sin(i*.32+j*.58)+7*Math.cos(j*.8-i*.66)+5*Math.sin(i*12+j*23)
-  const y=-7+ridge*(206+noise+rough*2)+Math.min(1,j*.3)*rough
-  const r=810+j*39+12*Math.sin(i*.4)
-  return [r*Math.cos(t),y,-r*Math.sin(t)]
+  const rough=9*Math.sin(i*.22+j*.38)+6*Math.cos(j*.46-i*.39)+2*Math.sin(i*.58+j*1.3)
+  const y=-15+ridge*(98+noise*.68+rough)+rough*.24
+  const r=900+j*28+10*Math.sin(i*.32)
+  positions.push(r*Math.cos(t),y,-r*Math.sin(t))
+  tint.set(0x233d44).lerp(cliff,T.MathUtils.smoothstep(y+rough,18,123))
+   .lerp(snow,T.MathUtils.smoothstep(y+rough,131,150))
+  colors.push(tint.r,tint.g,tint.b)
+  const a=i*33+j
+  if(i&&j)indices.push(a-34,a-1,a,a-34,a,a-33)
  }
- for(let i=0;i<350;i++)for(let j=0;j<22;j++){
-  const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1)
-  const tint=a[1]>264?0xc1cfce:a[1]>161?0x465964:a[1]>95?0x244853:0x183e3a
-  terrain.face('solid',tint,a,b,c);terrain.face('solid',tint,a,c,d)
- }
- const mountains=terrain.finish();mountains.children.forEach(o=>o.castShadow=false);scene.add(mountains)
- return {materials,dome,sun,dispose(){env.dispose();sun.shadow.dispose();maps.forEach(m=>m.dispose());Object.values(materials).forEach(m=>m.dispose());sea.material.dispose();dome.material.dispose()}}
+ terrain.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ terrain.setIndex(indices);terrain.computeVertexNormals()
+ const mountains=new T.Mesh(terrain,materials.solid);scene.add(mountains)
+ return {materials,dome,sun,dispose(){alive=false;scene.environment=null;scene.background=null;env.dispose();sun.shadow.dispose();maps.forEach(m=>m.dispose());Object.values(materials).forEach(m=>m.dispose());sea.material.dispose();dome.material.dispose()}}
 }

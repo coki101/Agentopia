@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Ring lofts are specified in metres. Polygon chamfer and section offsets
 // define stepped, barrel, cantilever and sail silhouettes from the same pen.
-const stone=0xe6ddca, silver=0x9caebd, copper=0xd98b47, dark=0x334651,glass=0x72a5be,lit=0xffd18a
+const stone=0xe6ddca, silver=0x9caebd, copper=0xd98b47, dark=0x334651,glass=0xd4e7ef,lit=0xffd18a
 const colors=new Map()
 function pigment(hex){
  if(!colors.has(hex))colors.set(hex,new T.Color(hex).toArray())
@@ -12,7 +12,10 @@ export function batch(materials){
  const bins={}
  function face(kind,col,a,b,c,d=null){
   const g=bins[kind]??={positions:[],colors:[],uv:[]},color=pigment(col)
-  const u=Math.hypot(a[0]-b[0],a[2]-b[2])/12,v=Math.abs(a[1]-c[1])/12
+  const span=Math.hypot(a[0]-b[0],a[2]-b[2])
+  const rise=Math.hypot(c[0]-b[0],c[1]-b[1],c[2]-b[2])
+  const u=kind==='contact'||kind==='pool'?1:kind==='shop'?Math.max(.5,Math.round(span/14)):span/(kind==='plaza'?6:14)
+  const v=kind==='contact'||kind==='pool'||kind==='shop'?1:kind==='pane'?Math.max(.25,Math.round(rise/3.6)*.25):rise/(kind==='plaza'?6:14)
   const add=(p,x,y)=>{g.positions.push(...p);g.colors.push(...color);g.uv.push(x,y)}
   add(a,0,0);add(b,u,0);add(c,u,v)
   if(d){add(a,0,0);add(c,u,v);add(d,0,v)}
@@ -29,7 +32,7 @@ export function batch(materials){
    }
    previous=pts
   }
-  for(let i=1;i<previous.length-1;i++)face(kind==='pane'?'solid':kind,col,previous[0],previous[i],previous[i+1])
+  for(let i=1;i<previous.length-1;i++)face(kind==='pane'||kind==='shop'?'solid':kind,col,previous[0],previous[i],previous[i+1])
  }
  function block(x,y,z,w,h,d,col,kind='solid',n=0){
   loft(x,z,[[y,w,d],[y+h,w,d]],col,kind,n)
@@ -43,7 +46,7 @@ export function batch(materials){
    const g=new T.BufferGeometry()
    for(const [name,values,size] of [['position',data.positions,3],['color',data.colors,3],['uv',data.uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(values,size))
    g.computeVertexNormals();g.computeBoundingSphere()
-   const mesh=new T.Mesh(g,materials[key]);mesh.castShadow=key!=='light';mesh.receiveShadow=true
+   const mesh=new T.Mesh(g,materials[key]);mesh.castShadow=!['light','contact','pool','plaza'].includes(key);mesh.receiveShadow=true
    group.add(mesh)
   }
   return group
@@ -58,7 +61,7 @@ export function construct(p,b,detail){
  const n=detail?20:10
  const roof=(y,r,c=stone)=>block(x,y,z,r,.65,r,c)
  const band=(y,a,f,c=stone)=>block(x,y,z,a,.5,f,c)
- if(detail)block(x,.03,z,66,.22,66,0x99a3a2)
+ if(detail)strip(x,.25,z,66,66,0xffffff,'plaza')
  if(t==='park'||t==='grove'){
   strip(x,.32,z,56,52,0x548057)
   strip(x,.34,z,5,55,stone);strip(x,.35,z,54,4,stone)
@@ -160,7 +163,7 @@ export function construct(p,b,detail){
   return
  }
  const step=t==='homes'?4:t==='retail'?7:12
- block(x,.25,z,w,5,d,0x597789,'pane')
+ block(x,.25,z,w,5,d,0xffffff,'shop')
  band(5,w+2,d+2,accent)
  const layers=t==='tower'?3:2
  for(let k=0;k<layers;k++){
@@ -216,10 +219,10 @@ export function streetscape(p,b,detail,green){
 }
 export function ground(p){
  const {strip}=p
- strip(0,0,0,1028,1028,0x354151)
+ strip(0,0,0,1028,1028,0xffffff,'road')
  for(let x=-462;x<=462;x+=84)for(let z=-462;z<=462;z+=84){
-  strip(x,.02,z,69,69,0xb1b5b4)
-  strip(x,.033,z,65,65,0x76867e)
+  strip(x,.02,z,69,69,0xffffff,'plaza')
+  strip(x,.033,z,65,65,0xacb9bc,'plaza')
   for(let i=-3;i<=3;i++){
    strip(x+i*9,.051,z+42,4,.22,0xe3bd66)
    strip(x+42,.051,z+i*9,.22,4,0xe3bd66)

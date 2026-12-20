@@ -1,3 +1,4 @@
+import {finishLot,avenue,gathering} from './detail.mjs'
 import * as T from 'three'
 import {batch,construct,ground,streetscape} from './architecture.mjs'
 import {lod} from './spatial.mjs'
@@ -17,8 +18,14 @@ export function stream(scene,materials,cells,cfg){
  }
  function load(cell,level){
   const p=batch(materials)
-  for(const b of cell.lots){construct(p,b,level===2);streetscape(p,b,level===2,cfg.green)}
+  for(const b of cell.lots){construct(p,b,level===2);streetscape(p,b,level===2,false);finishLot(p,b,level===2)}
+  const crowd=level===2&&cfg.green&&gathering(cell,p,materials)
   const group=p.finish()
+  if(crowd)group.add(crowd)
+  if(cfg.green&&materials.foliage){
+   const trees=avenue(cell,materials.foliage,level===2)
+   if(trees)group.add(trees)
+  }
   if(level===2){
    if(cfg.green&&typeof document!=='undefined')group.add(signs(cell.lots))
    // Share a bevelled traffic bollard across all pedestrian entries.

@@ -14,11 +14,11 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
  canvas.tabIndex=0;canvas.setAttribute('aria-label','Aureon City. Drag to look. WASD to move, E and Q to fly.')
  host.append(canvas)
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.24,4200)
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=night?1.14:1
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=night?1.14:1.03
  renderer.shadowMap.enabled=!!cfg.shadow
  renderer.shadowMap.type=T.PCFShadowMap
  renderer.shadowMap.autoUpdate=false
- const env=environment(renderer,scene,cfg,night)
+ const env=environment(renderer,scene,cfg,night,()=>{dirty=true})
  const sectors=stream(scene,env.materials,city.cells,cfg)
  const actor=resident(0x56caff,false),car=vehicle(env.materials,false),drone=vehicle(env.materials,true)
  scene.add(actor.root,car,drone)
@@ -53,8 +53,8 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   orbit.enabled=!freeModes.includes(mode)
   if(!orbit.enabled)canvas.focus({preventScroll:true})
   keys.clear();marker.textContent=b.name
-  if(!keep){pos.set(x,.26,z+32);yaw=-1.85}
-  pitch=.11
+  if(!keep){pos.set(x,.26,z+32);yaw=-1.72}
+  pitch=.055
   if(groundModes.includes(mode)){
    if(city.blocked(pos.x,1,pos.z))pos.set(x,.26,z+32)
    pos.y=.26
@@ -71,13 +71,13 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
    orbit.target.set(overview?0:x,overview?0:h*.34,overview?0:z)
    const distance=Math.max(wideDistance(h),90)
    const offset=({
-    Panorama:[230,202,475],Orbit:[146,97,181],Aerial:[0,1150,40],
+    Panorama:[178,129,441],Orbit:[153,119,204],Aerial:[0,1150,40],
     Isometric:[290,350,290],Inspect:[distance*.38,distance*.36,distance]
    })[mode]
    camera.position.copy(orbit.target).add(vec(...offset).multiplyScalar(Math.min(1.7,Math.max(1,1/camera.aspect))))
    orbit.update()
   }
-  env.sun.target.position.set(x,0,z);env.sun.position.set(x-340,520,z+260)
+  env.sun.target.position.set(x,0,z);env.sun.position.set(x+520,285,z-320)
   renderer.shadowMap.needsUpdate=true;dirty=true
  }
  function wideDistance(h){return Math.max(100,h*1.14)}
