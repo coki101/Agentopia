@@ -10,7 +10,7 @@ export const brand = {
     national:{ticker:'AUR',provisional:false,mint:'',network:'mainnet-beta',decimals:null,buy:''}
   }
 }
-export const paths={home:'/',dashboard:'/app',map:'/world',registry:'/nations',nation:'/nations/aureon',play:'/nations/aureon/play',authority:'/authority'}
+export const paths={city:'/nations/aureon/city',home:'/',dashboard:'/app',map:'/world',registry:'/nations',nation:'/nations/aureon',play:'/nations/aureon/play',authority:'/authority'}
 export function legacyTarget(path,query,hash){
   return path===paths.dashboard && /^#(?:[0-9]|1[0-3])$/.test(hash) ? paths.play+query+hash : null
 }

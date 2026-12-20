@@ -32,7 +32,7 @@ export function World({w,selected,select,paused,quality,pick,online}){
  function target(id){toggle(true);inspect(id);focus([0,0,2,2,5,4,1,1,3,3,4,5][id]);control.current?.('district',id)}
  return <div className="deck"><div className="world">
  <City {...{control,paused,quality,selected}} agents={w.agents} onPick={target} onAgent={k=>{select(k);inspect(null);toggle(true)}}/>
- <div className="stamp">{names[district]} District<small><i className={online?'signal':''}/>Simulation {online?'Online':'Offline'}</small></div>
+ <div className="stamp"><a href={routes.city} style={{color:"#ffda90",pointerEvents:"auto"}}>Aureon City ↗</a> · {names[district]} District<small><i className={online?'signal':''}/>Simulation {online?'Online':'Offline'}</small></div>
  <div className="map"><svg aria-label="District navigation map" role="img" viewBox="-32 -25 64 54"><g fill="none" stroke="#68849c"><circle r="19"/><circle r="10"/>{buildings.map(id=><path key={id} d={'M0 0L'+plots[id].join(' ')}/>)}</g>{buildings.map((id,k)=><g key={id} transform={'translate('+plots[id].join(' ')+')'}><circle r="5" fill={k===district?'#ffcd76':'#11899b'} stroke="#dafcff"/><foreignObject x="-5" y="-5" width="10" height="10"><button type="button" aria-label={names[k]} onClick={()=>choose(k)}>{k+1}</button></foreignObject></g>)}</svg><div>{names.map((l,k)=><button type="button" key={l} onClick={()=>choose(k)}>{k+1} {l}</button>)}</div></div>
  <button type="button" className="mobileInspect" onClick={()=>toggle(!open)}>{a.name} ◇</button></div>
  <section className={'inspector '+(open?'open':'')}>

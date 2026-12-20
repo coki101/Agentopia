@@ -69,7 +69,7 @@ export function Portal({contract}){
     <h2>{data.aureon.name} · {data.capital}</h2>
     <p>{data.aureon.status} · {data.aureon.currencies?.join(', ')} · {data.aureon.citizens} {data.aureon.citizens===1?'citizen':'citizens'} · {data.aureon.agents} AI agents</p>
     {national?<><p>CR are legacy game credits. National units are virtual. SOL remains in your external wallet.</p>
-    {data.aureon.status==='active'&&<a className="primary" href={paths.play}>PLAY IN AUREON ↗</a>}
+    {data.aureon.status==='active'&&<><a className="primary" href={paths.city}>EXPLORE CITY ↗</a> <a className="primary" href={paths.play}>PLAY IN AUREON ↗</a></>}
     <Citizen key={data.wallet||'guest'} wallet={data.wallet} refresh={refresh}/></>:<a className="primary" href={paths.nation}>EXPLORE AUREON ↗</a>}
     </>}
    </>}</div>
