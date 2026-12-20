@@ -51,6 +51,7 @@ export function openCity(host,data,profile,night,onSelect,onPose,fail){
   building=b;mode=next
   const [x,,z]=b.position,h=b.dimensions[1]
   orbit.enabled=!freeModes.includes(mode)
+  if(!orbit.enabled)canvas.focus({preventScroll:true})
   keys.clear();marker.textContent=b.name
   if(!keep){pos.set(x,.26,z+32);yaw=-1.85}
   pitch=.11

@@ -5,13 +5,14 @@
   "scripts": {
     "build": "vite build",
     "start": "tsx server.ts",
-    "test": "node --test test.mjs tests/core.test.mjs docs/worldzero/01-audit/legacy.test.mjs docs/worldzero/01-audit/security.test.mjs tests/landing.test.mjs",
+    "test": "node --test test.mjs tests/core.test.mjs docs/worldzero/01-audit/legacy.test.mjs docs/worldzero/01-audit/security.test.mjs tests/landing.test.mjs tests/city.test.mjs",
     "lint": "node tests/lint.mjs",
     "typecheck": "tsc --noEmit",
     "rehearse": "node db/migrate.mjs --rehearse",
     "test:visual": "node docs/worldzero/02-core/visual.mjs",
     "test:landing": "node tests/landing.browser.mjs",
-    "test:contracts": "node tests/contracts.browser.mjs"
+    "test:contracts": "node tests/contracts.browser.mjs",
+    "test:city": "node tests/city.browser.mjs"
   },
   "dependencies": {
     "@fastify/rate-limit": "^10.3.0",
