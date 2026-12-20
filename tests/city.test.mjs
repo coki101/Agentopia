@@ -1,3 +1,4 @@
+import {finishLot,avenue,gathering} from '../src/capital/detail.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {capitalPlan} from '../core/city-plan.mjs'
@@ -34,7 +35,7 @@ test('arrivals are clear, walls stop ground movement and air routes clear the sk
 test('both levels of geometry have valid vertices, UV and normals',()=>{
  for(const b of plan.buildings)for(const close of [true,false]){
   const p=batch({})
-  construct(p,b,close);streetscape(p,b,close,true)
+  construct(p,b,close);streetscape(p,b,close,true);finishLot(p,b,close)
   const g=p.finish()
   assert.ok(g.children.length)
   for(const o of g.children){
@@ -58,4 +59,27 @@ test('cell eviction releases geometry, maintains registry and reconstitutes lots
  assert.equal(s.active.get(15).level,2)
  assert.equal(index.cells.get(15).lots.length,9)
  for(const name in profiles)assert.equal(lod(10,false,config(name)),2)
+})
+
+test('facade, landscape and packed surface variants ship as WebP',async()=>{
+ const {readFileSync}=await import('node:fs')
+ const pairs=['glazing','coast','arcade','canopy']
+ function size(id){
+  const bytes=readFileSync(new URL('../public/capital/'+id+'.webp',import.meta.url))
+  assert.equal(bytes.toString('ascii',0,4),'RIFF')
+  assert.equal(bytes.toString('ascii',8,12),'WEBP')
+  return bytes.length
+ }
+ for(const id of pairs)assert.ok(size(id)>size(id+'-lite'))
+ for(const id of ['road','plaza','road-normal','plaza-normal','wave-normal'])assert.ok(size(id)>1000)
+})
+test('near street props use bounded, finite instance transforms',()=>{
+ const cell=index.cells.get(6)
+ for(const mesh of [avenue(cell,{},true),gathering(cell,batch({}),{})]){
+  assert.ok(mesh.isInstancedMesh&&mesh.count>0)
+  mesh.computeBoundingSphere()
+  assert.ok(Number.isFinite(mesh.boundingSphere.radius)&&mesh.boundingSphere.radius<220)
+  assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
+  mesh.geometry.dispose();mesh.dispose()
+ }
 })

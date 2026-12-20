@@ -1,4 +1,6 @@
 # Revisión de vistas
+
+> [Revisión gráfica posterior y mediciones de la escena](REALISM.md). El contenido que sigue corresponde a la versión previa a 24dcaeb.
 La [lámina conceptual](concept.png) propone una capital costera densa. El motor reproduce la composición de doble aguja, anillo, bahía, cúpulas y grúas. Sigue habiendo diferencias visibles en materiales, densidad, relieve, vegetación, diversidad humana y luz indirecta. La calle inicial se reorientó hacia el vial para evitar una pared frontal, se separaron las montañas del puerto y se corrigió el selector móvil. Las imágenes siguientes se obtuvieron en Chrome ejecutando la aplicación, fuera de producción.
 
 * [Panorámica](evidence/panorama.jpg) · [Aérea](evidence/aerial.jpg) · [Isométrica](evidence/iso.jpg) · [Noche](evidence/night.jpg)

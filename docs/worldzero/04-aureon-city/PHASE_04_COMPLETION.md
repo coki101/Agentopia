@@ -1,5 +1,7 @@
 # Fase 04 · PARTIAL
 
+> [Revisión gráfica posterior y mediciones de la escena](REALISM.md). El contenido que sigue corresponde a la versión previa a 24dcaeb.
+
 Rama feature/worldzero-phase-04-aureon-city, base 974ab4a43bc0162f02e8372453703b475208eda0. [Historial de commits](https://github.com/coki101/Agentopia/commits/feature/worldzero-phase-04-aureon-city). Plan 1d85539, distritos 16c6248, arquitectura bc66ea3, sectores 4ddd472, registro a04a721, integración ab9208b, rendimiento 3e4647d, validación 549dd25 y documentación en el commit de este informe.
 
 Ruta /nations/aureon/city. Desde /world seleccionar Aureon, Enter Aureon y Explore City. Play abre la simulación anterior y el enlace Aureon City devuelve al explorador. La ruta #ac-d06-b5 corresponde a Genesis Crown. El visor no altera las cuentas, el progreso del personaje ni el inventario. No hay sincronización de posición con el distrito anterior.

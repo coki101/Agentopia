@@ -9,7 +9,7 @@ try{
  page.setDefaultTimeout(20000)
  const errors=[]
  page.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.message)})
- page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,160))})
+ page.on('console',m=>{if(m.type()==='error'&&/shader|webgl/i.test(m.text()))errors.push(m.text());if(m.type()==='error')console.log(m.text().slice(0,160))})
  const find=s=>page.locator(s),click=s=>find(s).first().click(),wait=ms=>page.waitForTimeout(ms)
  const stats=()=>find('canvas').evaluate(c=>JSON.parse(c.dataset.stats))
  const capture=async name=>{
@@ -31,7 +31,7 @@ try{
  await click('.directory button:has(img)')
  await click('.country a')
  await click('a[href="/nations/aureon/city"]')
- await find('canvas[data-stats]').waitFor()
+ await find('canvas[data-stats][data-surfaces="9"]:not([data-failed])').waitFor()
  const t=await page.evaluate(()=>performance.now())
  console.log('ready',t,await stats())
  await capture('panorama')
@@ -45,9 +45,10 @@ try{
  await mode('Drone');await capture('drone')
  await mode('Isometric');await capture('iso')
  await mode('Orbit')
- await click('header button:has-text("Night")');await find('canvas[data-stats]').waitFor()
+ await click('header button:has-text("Night")');await find('canvas[data-stats][data-surfaces="9"]:not([data-failed])').waitFor()
  await capture('night')
- await click('header button:has-text("Day")');await find('canvas[data-stats]').waitFor()
+ await mode('Street');await capture('night-street');await mode('Orbit')
+ await click('header button:has-text("Day")');await find('canvas[data-stats][data-surfaces="9"]:not([data-failed])').waitFor()
  for(const [i,name] of [[6,'government'],[7,'finance'],[3,'industry'],[9,'residential'],[1,'energy'],[15,'port']]){
   await find('aside section button').nth(i).click()
   await wait(400);await capture(name)
@@ -60,7 +61,7 @@ try{
   await find('canvas').evaluate(c=>delete c.dataset.benchmark)
   await page.setViewportSize({width,height})
   if(width===390)await find('select[aria-label="Graphics"]').selectOption('Mobile')
-  await find('canvas[data-stats]').waitFor()
+  await find('canvas[data-stats][data-surfaces="9"]:not([data-failed])').waitFor()
   await find('canvas').evaluate(c=>c.dataset.benchmark='1')
   await wait(2900)
   const metrics=await page.evaluate(()=>{

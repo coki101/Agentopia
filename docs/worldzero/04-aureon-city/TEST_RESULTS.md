@@ -1,5 +1,7 @@
 # Pruebas del 20 de diciembre de 2026
 
+> [Revisión gráfica posterior y mediciones de la escena](REALISM.md). El contenido que sigue corresponde a la versión previa a 24dcaeb.
+
 Entorno Windows x64, Node 22.13.1, npm 10.9.2, PostgreSQL 19 local desechable y Chrome 143.0.7499.41. Instalación con npm ci --no-fund --ignore-scripts --no-audit, sin cambios de dependencias. Se conservó el lockfile. npm run lint comprobó 50 archivos, npm run typecheck terminó sin errores, npm test pasó 42 de 42 y npm run build terminó en 7,05 s en la última ejecución. npm audit --json devolvió cero avisos. Estos controles no certifican la seguridad completa.
 
 La base local con genesis se volvió a abrir en ejecuciones sucesivas. El ensayo 001 a 005 se repitió dos veces por transacción y se revirtió, seguido de aplicación local. Se conservaron los 12 agentes, las identidades y el estado anterior. El juego local no contenía perfiles reales. El ensayo de regresión de la portada y rutas históricas pasó con la migración incorporada. La prueba final del cliente cubre el enlace desde el planeta hasta el panel nacional y la capital y el regreso al mundo. Para reproducir, usar WZ_LOCAL_TEST=1 PORT=3000 con DATABASE_URL exclusivo de QA, esquema aplicado, npm start y QA_CHANNEL=chrome.

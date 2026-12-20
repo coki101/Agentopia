@@ -1,4 +1,6 @@
 # Perfil de laboratorio
+
+> [Revisión gráfica posterior y mediciones de la escena](REALISM.md). El contenido que sigue corresponde a la versión previa a 24dcaeb.
 Windows x64, Chrome 143.0.7499.41, AMD Radeon integrada vía ANGLE Direct3D 11. Fastify en loopback con PostgreSQL 19 local. Una muestra por viewport, en orden de tabla, con la misma sesión de Playwright. No se usó un teléfono físico.
 
 Prueba de vista panorámica con render continuo solicitado por el test durante 2,9 s. Ventana de hasta 240 intervalos por resolución, sin los cuadros con sectores pendientes ni pausas de 500 ms o más. FPS calculados como 1000 dividido por la media de intervalos de requestAnimationFrame. p50 y p95 en ms. La resolución efectiva del canvas se multiplica por el factor indicado. Las cifras de heap JS son instantáneas de la página, no VRAM. Los datos no caracterizan un recorrido largo ni una escena con tráfico o población.
